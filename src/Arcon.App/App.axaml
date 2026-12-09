@@ -1,0 +1,41 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Arcon.App"
+             x:Class="Arcon.App.App"
+             RequestedThemeVariant="Default">
+  <Application.DataTemplates>
+    <local:ViewLocator />
+  </Application.DataTemplates>
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F4F5F7" />
+          <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="SurfaceAltBrush" Color="#EEF1F5" />
+          <SolidColorBrush x:Key="BorderBrush" Color="#D5DAE3" />
+          <SolidColorBrush x:Key="MutedForegroundBrush" Color="#5B6270" />
+          <SolidColorBrush x:Key="DangerBrush" Color="#B3261E" />
+          <SolidColorBrush x:Key="SuccessBrush" Color="#1B6E3C" />
+          <SolidColorBrush x:Key="WarningBrush" Color="#8A5A00" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="PageBackgroundBrush" Color="#17191E" />
+          <SolidColorBrush x:Key="SurfaceBrush" Color="#20232A" />
+          <SolidColorBrush x:Key="SurfaceAltBrush" Color="#282C34" />
+          <SolidColorBrush x:Key="BorderBrush" Color="#353A44" />
+          <SolidColorBrush x:Key="MutedForegroundBrush" Color="#A2A9B6" />
+          <SolidColorBrush x:Key="DangerBrush" Color="#FF8A80" />
+          <SolidColorBrush x:Key="SuccessBrush" Color="#7BD8A0" />
+          <SolidColorBrush x:Key="WarningBrush" Color="#E8B65A" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://Arcon.App/Styles/AppStyles.axaml" />
+  </Application.Styles>
+</Application>

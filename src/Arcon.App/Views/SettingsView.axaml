@@ -1,0 +1,142 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Arcon.App.ViewModels"
+             xmlns:converters="using:Avalonia.Data.Converters"
+             x:Class="Arcon.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer>
+    <StackPanel MaxWidth="820" HorizontalAlignment="Center" Spacing="14" Margin="0,0,0,24">
+
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Button Grid.Column="0" Content="← Back to vault" Command="{Binding BackCommand}" />
+        <TextBlock Grid.Column="1" Text="Settings" Classes="h1" HorizontalAlignment="Center" />
+        <Button Grid.Column="2" Content="Lock now" Classes="danger" Command="{Binding LockVaultCommand}" />
+      </Grid>
+
+      <TextBlock Text="{Binding ErrorMessage}" Classes="danger" IsVisible="{Binding HasError}" />
+      <TextBlock Text="{Binding SuccessMessage}" Classes="success" IsVisible="{Binding HasSuccess}" />
+      <TextBlock Text="{Binding WarningMessage}" Classes="warning" IsVisible="{Binding HasWarning}" />
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Security" Classes="h2" />
+          <TextBlock Text="{Binding SecuritySummary}" Classes="muted" />
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Vault id" Classes="caption" />
+            <SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{Binding VaultId}" Classes="mono"
+                                 FontSize="12" Margin="12,0,0,0" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Folder" Classes="caption" Margin="0,6,0,0" />
+            <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding VaultDirectory}" Classes="muted"
+                                 Margin="12,6,0,0" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Secret Key" Classes="caption" Margin="0,6,0,0" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Margin="12,6,0,0" Classes="muted"
+                       Text="Enabled on this vault" IsVisible="{Binding RequiresSecretKey}" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Margin="12,6,0,0" Classes="muted"
+                       Text="Not used (the master password alone protects this vault)"
+                       IsVisible="{Binding RequiresSecretKey, Converter={x:Static converters:BoolConverters.Not}}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Session" Classes="h2" />
+          <Grid ColumnDefinitions="*,120">
+            <StackPanel Grid.Column="0" Spacing="2">
+              <TextBlock Text="Auto-lock after inactivity (minutes, 0 disables the timer)" Classes="h3" />
+              <TextBlock Text="The vault always locks when Arcon closes." Classes="muted" />
+            </StackPanel>
+            <TextBox Grid.Column="1" Text="{Binding AutoLockMinutes}" />
+          </Grid>
+          <Grid ColumnDefinitions="*,120">
+            <StackPanel Grid.Column="0" Spacing="2">
+              <TextBlock Text="Clear the clipboard after (seconds)" Classes="h3" />
+              <TextBlock Text="Applies to copied passwords, usernames and one-time codes." Classes="muted" />
+            </StackPanel>
+            <TextBox Grid.Column="1" Text="{Binding ClipboardClearSeconds}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Change master password" Classes="h2" />
+          <TextBlock Classes="muted"
+                     Text="Only the vault key is re-wrapped, so this is fast even for a large vault." />
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="Current master password" Classes="caption" />
+            <TextBox Text="{Binding CurrentPassword}" PasswordChar="●" />
+          </StackPanel>
+
+          <StackPanel Spacing="4" IsVisible="{Binding RequiresSecretKey}">
+            <TextBlock Text="Current Secret Key" Classes="caption" />
+            <TextBox Text="{Binding CurrentSecretKey}" FontFamily="Cascadia Mono, Consolas, monospace" />
+          </StackPanel>
+
+          <Grid ColumnDefinitions="*,*">
+            <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,6,0">
+              <TextBlock Text="New master password" Classes="caption" />
+              <TextBox Text="{Binding NewPassword}" PasswordChar="●" />
+              <TextBlock Text="{Binding NewPasswordStrength}" Classes="muted"
+                         IsVisible="{Binding HasNewPasswordStrength}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4" Margin="6,0,0,0">
+              <TextBlock Text="Repeat new master password" Classes="caption" />
+              <TextBox Text="{Binding ConfirmPassword}" PasswordChar="●" />
+            </StackPanel>
+          </Grid>
+
+          <CheckBox Content="Keep requiring the Secret Key" IsChecked="{Binding KeepSecretKey}" />
+
+          <Button Content="Change master password" Classes="primary" HorizontalAlignment="Left"
+                  Command="{Binding ChangeMasterPasswordCommand}" IsEnabled="{Binding IsBusy, Converter={x:Static converters:BoolConverters.Not}}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Emergency Kit" Classes="h2" />
+          <TextBlock Classes="muted"
+                     Text="A printable sheet with the vault id and Secret Key. It never contains your master password and is only written where you choose to save it." />
+
+          <StackPanel Spacing="4" IsVisible="{Binding RequiresSecretKey}">
+            <TextBlock Text="Secret Key (to include in the kit)" Classes="caption" />
+            <TextBox Text="{Binding KitSecretKey}" FontFamily="Cascadia Mono, Consolas, monospace" />
+          </StackPanel>
+
+          <Button Content="Save the Emergency Kit…" HorizontalAlignment="Left"
+                  Command="{Binding ExportEmergencyKitCommand}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Import and export" Classes="h2" />
+          <TextBlock Classes="muted"
+                     Text="Import a Bitwarden JSON export or a Chrome/Edge/Firefox/1Password CSV. Everything is re-encrypted into this vault immediately; the plaintext import file is yours to delete." />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Content="Import passwords…" Command="{Binding ImportCommand}" />
+            <Button Content="Export encrypted copy…" Command="{Binding ExportEncryptedCopyCommand}" />
+          </StackPanel>
+          <TextBlock Classes="caption"
+                     Text="The export is the encrypted vault container: it is only openable with this vault's master password and Secret Key, and it is the recommended backup." />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Backups" Classes="h2" />
+          <TextBlock Text="{Binding BackupCountText}" Classes="muted" />
+          <ItemsControl ItemsSource="{Binding Backups}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding}" Classes="mono" FontSize="12" Margin="0,2" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

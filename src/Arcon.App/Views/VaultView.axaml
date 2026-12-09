@@ -1,0 +1,312 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Arcon.App.ViewModels"
+             xmlns:views="using:Arcon.App.Views"
+             xmlns:converters="using:Avalonia.Data.Converters"
+             x:Class="Arcon.App.Views.VaultView"
+             x:DataType="vm:VaultViewModel">
+  <Grid ColumnDefinitions="200,300,*">
+
+    <!-- Sidebar: filters and actions -->
+    <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="10" Padding="12"
+            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,12,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Spacing="4">
+          <TextBlock Text="New item" Classes="caption" Margin="0,0,0,4" />
+          <Button Content="Login" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="Login" />
+          <Button Content="Secure note" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="SecureNote" />
+          <Button Content="Card" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="Card" />
+          <Button Content="Identity" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="Identity" />
+          <Button Content="API key" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="ApiKey" />
+          <Button Content="Wi-Fi" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="Wifi" />
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Spacing="4">
+          <Border Classes="divider" />
+          <TextBlock Text="Filters" Classes="caption" />
+        </StackPanel>
+
+        <StackPanel Spacing="2">
+          <Button Content="All items" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+                  Command="{Binding SetFilterCommand}" CommandParameter="All" />
+          <Button Content="Favorites" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+                  Command="{Binding SetFilterCommand}" CommandParameter="Favorites" />
+          <Button Content="Logins" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+                  Command="{Binding SetFilterCommand}" CommandParameter="Logins" />
+          <Button Content="Secure notes" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+                  Command="{Binding SetFilterCommand}" CommandParameter="Notes" />
+          <Button Content="Cards" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+                  Command="{Binding SetFilterCommand}" CommandParameter="Cards" />
+          <Button Content="Identities" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+                  Command="{Binding SetFilterCommand}" CommandParameter="Identities" />
+          <Button Content="API keys" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+                  Command="{Binding SetFilterCommand}" CommandParameter="ApiKeys" />
+          <Button Content="Wi-Fi" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+                  Command="{Binding SetFilterCommand}" CommandParameter="Wifi" />
+          <Button Content="Trash" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+                  Command="{Binding SetFilterCommand}" CommandParameter="Trash" />
+
+          <Border Classes="divider" />
+          <Button Content="Generator" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+                  Command="{Binding ToggleGeneratorCommand}" />
+          <Button Content="Settings" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+                  Command="{Binding OpenSettingsCommand}" />
+          <Button Content="Lock now" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+                  Command="{Binding LockVaultCommand}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- List -->
+    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto" Margin="0,0,12,0">
+      <TextBox Grid.Row="0" Text="{Binding SearchText}" Watermark="Search titles, users, URLs, tags" />
+
+      <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="2,8,2,6">
+        <TextBlock Grid.Column="0" Text="{Binding FilterTitle}" Classes="h3" />
+        <TextBlock Grid.Column="1" Text="{Binding ListSummary}" Classes="caption" VerticalAlignment="Center" />
+      </Grid>
+
+      <ListBox Grid.Row="2" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedRow}"
+               Background="Transparent">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ItemRowViewModel">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Grid.Column="0" Width="30" Height="30" CornerRadius="8"
+                      Background="{DynamicResource SurfaceAltBrush}" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Glyph}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           FontWeight="SemiBold" />
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Subtitle}" Classes="muted" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" Text="★" FontSize="15" VerticalAlignment="Center"
+                         IsVisible="{Binding Favorite}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <TextBlock Grid.Row="3" Text="Nothing here yet. Create your first item on the left."
+                 Classes="muted" Margin="4,10" IsVisible="{Binding ShowEmptyState}" />
+    </Grid>
+
+    <!-- Detail / editor -->
+    <Grid Grid.Column="2" RowDefinitions="*,Auto">
+
+      <ScrollViewer Grid.Row="0" IsVisible="{Binding HasDraft}">
+        <StackPanel Spacing="12" Margin="0,0,4,0">
+
+          <TextBlock Text="{Binding ErrorMessage}" Classes="danger" IsVisible="{Binding HasError}" />
+
+          <!-- Reader -->
+          <Border Classes="card" IsVisible="{Binding ShowReader}">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0">
+                  <TextBlock Text="{Binding Draft.Title}" Classes="h1" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Draft.TypeName}" Classes="muted" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Edit" Classes="primary" Command="{Binding EditCommand}"
+                        VerticalAlignment="Top" />
+              </Grid>
+
+              <TextBlock Text="{Binding Draft.ModifiedText}" Classes="caption" />
+
+              <StackPanel Spacing="8" IsVisible="{Binding Draft.IsLogin}">
+                <Grid ColumnDefinitions="*,Auto">
+                  <SelectableTextBlock Grid.Column="0" Text="{Binding Draft.Username}" FontSize="15" />
+                  <Button Grid.Column="1" Content="Copy" Classes="link" Command="{Binding CopyUsernameCommand}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <SelectableTextBlock Grid.Column="0" Text="{Binding Draft.Password}" Classes="mono"
+                                       FontSize="15" IsVisible="{Binding IsPasswordVisible}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="0" Text="••••••••••••" IsVisible="{Binding IsPasswordVisible, Converter={x:Static converters:BoolConverters.Not}}" />
+                  <Button Grid.Column="1" Content="Show" Classes="link" Command="{Binding TogglePasswordVisibilityCommand}" />
+                  <Button Grid.Column="2" Content="Copy" Classes="link" Command="{Binding CopyPasswordCommand}" />
+                </Grid>
+                <SelectableTextBlock Text="{Binding Draft.Url}" Classes="muted" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Draft.HasTotp}">
+                  <TextBlock Grid.Column="0" Text="{Binding Draft.TotpCode}" Classes="mono" FontSize="20" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{Binding Draft.TotpSecondsRemaining, StringFormat='{}{0}s'}" Classes="muted" VerticalAlignment="Center" />
+                    <Button Content="Copy" Classes="link" Command="{Binding CopyTotpCommand}" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+
+              <StackPanel Spacing="8" IsVisible="{Binding Draft.IsSecureNote}">
+                <SelectableTextBlock Text="{Binding Draft.NoteBody}" TextWrapping="Wrap" />
+              </StackPanel>
+
+              <StackPanel Spacing="6" IsVisible="{Binding Draft.IsCard}">
+                <SelectableTextBlock Text="{Binding Draft.CardNumber}" Classes="mono" FontSize="16" />
+                <TextBlock Text="{Binding Draft.CardholderName}" />
+                <Grid ColumnDefinitions="*,*,Auto">
+                  <TextBlock Grid.Column="0" Text="{Binding Draft.CardExpiryMonth}" Classes="muted" />
+                  <TextBlock Grid.Column="1" Text="{Binding Draft.CardExpiryYear}" Classes="muted" />
+                  <Button Grid.Column="2" Content="Copy CVV" Classes="link" Command="{Binding CopyPasswordCommand}" />
+                </Grid>
+              </StackPanel>
+
+              <StackPanel Spacing="4" IsVisible="{Binding Draft.IsIdentity}">
+                <TextBlock Text="{Binding Draft.IdentityFirstName}" FontSize="15" />
+                <TextBlock Text="{Binding Draft.IdentityLastName}" FontSize="15" />
+                <SelectableTextBlock Text="{Binding Draft.IdentityEmail}" Classes="muted" />
+                <SelectableTextBlock Text="{Binding Draft.IdentityPhone}" Classes="muted" />
+                <SelectableTextBlock Text="{Binding Draft.IdentityAddress}" Classes="muted" TextWrapping="Wrap" />
+                <SelectableTextBlock Text="{Binding Draft.IdentityCity}" Classes="muted" />
+                <SelectableTextBlock Text="{Binding Draft.IdentityPostalCode}" Classes="muted" />
+                <SelectableTextBlock Text="{Binding Draft.IdentityCountry}" Classes="muted" />
+              </StackPanel>
+
+              <StackPanel Spacing="4" IsVisible="{Binding Draft.IsApiKey}">
+                <TextBlock Text="{Binding Draft.ApiKeyName}" FontSize="15" />
+                <SelectableTextBlock Text="{Binding Draft.ApiKeyClientId}" Classes="muted" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <SelectableTextBlock Grid.Column="0" Text="{Binding Draft.ApiKeyEndpoint}" Classes="muted" TextWrapping="Wrap" />
+                  <Button Grid.Column="1" Content="Copy secret" Classes="link" Command="{Binding CopyPasswordCommand}" />
+                </Grid>
+              </StackPanel>
+
+              <StackPanel Spacing="4" IsVisible="{Binding Draft.IsWifi}">
+                <TextBlock Text="{Binding Draft.WifiSsid}" FontSize="15" />
+                <TextBlock Text="{Binding Draft.WifiSecurity}" Classes="muted" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0" Text="••••••••" />
+                  <Button Grid.Column="1" Content="Copy password" Classes="link" Command="{Binding CopyPasswordCommand}" />
+                </Grid>
+              </StackPanel>
+
+              <StackPanel Spacing="4" IsVisible="{Binding Draft.Notes, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}">
+                <Border Classes="divider" />
+                <TextBlock Text="Notes" Classes="caption" />
+                <SelectableTextBlock Text="{Binding Draft.Notes}" TextWrapping="Wrap" Classes="muted" />
+              </StackPanel>
+
+              <Border Classes="divider" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Favorite" Command="{Binding ToggleFavoriteCommand}" />
+                <Button Content="Move to trash" Classes="danger" Command="{Binding DeleteCommand}" />
+                <Button Content="Restore" Command="{Binding RestoreCommand}" IsVisible="{Binding Draft.IsDeleted}" />
+                <Button Content="Lock" Classes="danger" Command="{Binding LockVaultCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- Editor -->
+          <Border Classes="card" IsVisible="{Binding ShowEditor}">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Item" Classes="h2" />
+
+              <StackPanel Spacing="4">
+                <TextBlock Text="Title" Classes="caption" />
+                <TextBox Text="{Binding Draft.Title}" Watermark="Required" />
+              </StackPanel>
+
+              <Grid ColumnDefinitions="*,*">
+                <StackPanel Grid.Column="0" Spacing="4">
+                  <TextBlock Text="Folder" Classes="caption" />
+                  <TextBox Text="{Binding Draft.Folder}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4">
+                  <TextBlock Text="Tags (comma separated)" Classes="caption" />
+                  <TextBox Text="{Binding Draft.TagsText}" />
+                </StackPanel>
+              </Grid>
+
+              <StackPanel Spacing="8" IsVisible="{Binding Draft.IsLogin}">
+                <TextBox Text="{Binding Draft.Username}" Watermark="Username" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox Grid.Column="0" Text="{Binding Draft.Password}" Watermark="Password"
+                           PasswordChar="{Binding IsPasswordVisible, Converter={x:Static views:PasswordMaskConverter.Instance}}" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                    <Button Content="Show" Classes="link" Command="{Binding TogglePasswordVisibilityCommand}" />
+                    <Button Content="Generate" Classes="link" Command="{Binding ToggleGeneratorCommand}" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding Draft.PasswordStrengthText}" Classes="muted" />
+                <TextBox Text="{Binding Draft.Url}" Watermark="URLs, one per line" AcceptsReturn="True" Height="56" />
+                <TextBox Text="{Binding Draft.TotpSecret}" Watermark="TOTP secret or otpauth:// URI (optional)" />
+                <TextBlock Text="{Binding Draft.TotpCode}" Classes="mono" IsVisible="{Binding Draft.HasTotp}" />
+              </StackPanel>
+
+              <TextBox Text="{Binding Draft.NoteBody}" Watermark="Note body" AcceptsReturn="True" Height="160"
+                       IsVisible="{Binding Draft.IsSecureNote}" />
+
+              <StackPanel Spacing="8" IsVisible="{Binding Draft.IsCard}">
+                <TextBox Text="{Binding Draft.CardholderName}" Watermark="Cardholder name" />
+                <TextBox Text="{Binding Draft.CardNumber}" Watermark="Card number" />
+                <Grid ColumnDefinitions="*,*,*">
+                  <TextBox Grid.Column="0" Text="{Binding Draft.CardExpiryMonth}" Watermark="MM" />
+                  <TextBox Grid.Column="1" Text="{Binding Draft.CardExpiryYear}" Watermark="YYYY" />
+                  <TextBox Grid.Column="2" Text="{Binding Draft.CardCvv}" Watermark="CVV" PasswordChar="●" />
+                </Grid>
+              </StackPanel>
+
+              <StackPanel Spacing="8" IsVisible="{Binding Draft.IsIdentity}">
+                <Grid ColumnDefinitions="*,*">
+                  <TextBox Grid.Column="0" Text="{Binding Draft.IdentityFirstName}" Watermark="First name" />
+                  <TextBox Grid.Column="1" Text="{Binding Draft.IdentityLastName}" Watermark="Last name" />
+                </Grid>
+                <TextBox Text="{Binding Draft.IdentityEmail}" Watermark="Email" />
+                <TextBox Text="{Binding Draft.IdentityPhone}" Watermark="Phone" />
+                <TextBox Text="{Binding Draft.IdentityAddress}" Watermark="Address" />
+                <Grid ColumnDefinitions="*,*,*">
+                  <TextBox Grid.Column="0" Text="{Binding Draft.IdentityCity}" Watermark="City" />
+                  <TextBox Grid.Column="1" Text="{Binding Draft.IdentityPostalCode}" Watermark="Postal code" />
+                  <TextBox Grid.Column="2" Text="{Binding Draft.IdentityCountry}" Watermark="Country" />
+                </Grid>
+              </StackPanel>
+
+              <StackPanel Spacing="8" IsVisible="{Binding Draft.IsApiKey}">
+                <TextBox Text="{Binding Draft.ApiKeyName}" Watermark="Key name (service)" />
+                <TextBox Text="{Binding Draft.ApiKeyClientId}" Watermark="Client id (optional)" />
+                <TextBox Text="{Binding Draft.ApiKeySecret}" Watermark="Secret" PasswordChar="●" />
+                <TextBox Text="{Binding Draft.ApiKeyEndpoint}" Watermark="Endpoint (optional)" />
+              </StackPanel>
+
+              <StackPanel Spacing="8" IsVisible="{Binding Draft.IsWifi}">
+                <TextBox Text="{Binding Draft.WifiSsid}" Watermark="Network name (SSID)" />
+                <TextBox Text="{Binding Draft.WifiPassword}" Watermark="Wi-Fi password" PasswordChar="●" />
+                <TextBox Text="{Binding Draft.WifiSecurity}" Watermark="WPA2 / WPA3 / WEP" />
+              </StackPanel>
+
+              <TextBox Text="{Binding Draft.Notes}" Watermark="Notes" AcceptsReturn="True" Height="80" />
+
+              <CheckBox Content="Favorite" IsChecked="{Binding Draft.Favorite}" />
+
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Save" Classes="primary" Command="{Binding SaveCommand}" />
+                <Button Content="Cancel" Command="{Binding CancelEditCommand}" />
+                <Button Content="Move to trash" Classes="danger" Command="{Binding DeleteCommand}"
+                        IsVisible="{Binding Draft.IsNew, Converter={x:Static converters:BoolConverters.Not}}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <Border Grid.Row="0" Classes="card" IsVisible="{Binding HasDraft, Converter={x:Static converters:BoolConverters.Not}}"
+              VerticalAlignment="Center">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Select an item" Classes="h2" />
+          <TextBlock Classes="muted"
+                     Text="Your items are decrypted only in memory. Search, copy a password, or create something new." />
+          <TextBlock Text="{Binding SecuritySummary}" Classes="muted" />
+        </StackPanel>
+      </Border>
+
+      <Border Grid.Row="1" Classes="card" Margin="0,12,0,0" MaxHeight="360"
+              IsVisible="{Binding IsGeneratorOpen}">
+        <views:GeneratorView DataContext="{Binding Generator}" />
+      </Border>
+    </Grid>
+
+    <Border Grid.Column="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,70"
+            Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1" CornerRadius="8" Padding="12,8" IsVisible="{Binding IsToastVisible}">
+      <TextBlock Text="{Binding ToastText}" />
+    </Border>
+  </Grid>
+</UserControl>

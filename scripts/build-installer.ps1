@@ -1,0 +1,141 @@
+#Requires -Version 5.1
+<#
+.SYNOPSIS
+    Builds the Windows installers for Arcón locally. There is no CI/CD release pipeline by design:
+    every artefact is produced on this machine with pinned package versions from Directory.Packages.props.
+
+.DESCRIPTION
+    Produces, under artifacts\:
+      Arcon-<version>-win-x64.zip        portable, self-contained (no .NET install needed)
+      Arcon-Setup-<version>-win-x64.exe  per-user installer (Inno Setup 6, no admin rights)
+
+.PARAMETER Version
+    Overrides the version taken from src\Arcon.Desktop\Arcon.Desktop.csproj.
+
+.PARAMETER SkipInstaller
+    Only produce the portable zip (useful when Inno Setup is not installed).
+
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
+#>
+[CmdletBinding()]
+param(
+    [string]$Version,
+    [switch]$SkipInstaller
+)
+
+$ErrorActionPreference = 'Stop'
+
+$root = Split-Path -Parent $PSScriptRoot
+$project = Join-Path $root 'src/Arcon.Desktop/Arcon.Desktop.csproj'
+$publishDir = Join-Path $root 'artifacts/publish/win-x64'
+$artifactsDir = Join-Path $root 'artifacts'
+
+function Find-Dotnet {
+    $globalJson = Get-Content (Join-Path $root 'global.json') -Raw | ConvertFrom-Json
+    $required = "$($globalJson.sdk.version)"
+
+    $candidates = @(
+        (Join-Path $env:LOCALAPPDATA 'Microsoft/dotnet/dotnet.exe'),
+        (Get-Command dotnet -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source),
+        (Join-Path $env:ProgramFiles 'dotnet/dotnet.exe')
+    ) | Where-Object { $_ -and (Test-Path $_) }
+
+    $probeErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        foreach ($candidate in $candidates) {
+            # --list-sdks never fails because of global.json, unlike --version.
+            try {
+                $sdks = (& $candidate --list-sdks 2>&1 | Out-String)
+            }
+            catch {
+                continue
+            }
+
+            # global.json uses rollForward=latestFeature, so any 10.0.x feature band satisfies 10.0.100.
+            $band = (($required -split '\.')[0..1] -join '\.')
+            if ($sdks -match "(?m)^\s*$band\.\d+\s+\[") { return $candidate }
+        }    }
+    finally {
+        $ErrorActionPreference = $probeErrorAction
+    }
+
+    throw "No .NET SDK $required (pinned in global.json) was found. Install it or add it to PATH."
+}
+
+if (-not $Version) {
+    [xml]$projectXml = Get-Content $project
+    $Version = $projectXml.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+    if (-not $Version) { $Version = '0.9.0' }
+}
+
+$dotnet = Find-Dotnet
+Write-Host "Using $dotnet (SDK $(& $dotnet --version))" -ForegroundColor Cyan
+Write-Host "Version $Version" -ForegroundColor Cyan
+
+# Self-contained publish pulls the .NET runtime packs (~200 MB). Keep every cache, scratch file and package inside
+# the repository so the build never depends on spare room on the system drive.
+$cacheRoot = Join-Path $artifactsDir '.cache'
+New-Item -ItemType Directory -Path $cacheRoot -Force | Out-Null
+$env:NUGET_PACKAGES = Join-Path $cacheRoot 'packages'
+$env:NUGET_HTTP_CACHE_PATH = Join-Path $cacheRoot 'http-cache'
+$env:DOTNET_CLI_HOME = Join-Path $cacheRoot 'dotnet-home'
+$env:TEMP = Join-Path $cacheRoot 'temp'
+$env:TMP = $env:TEMP
+foreach ($dir in @($env:NUGET_PACKAGES, $env:NUGET_HTTP_CACHE_PATH, $env:DOTNET_CLI_HOME, $env:TEMP)) {
+    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+}
+
+if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force }
+New-Item -ItemType Directory -Path $publishDir -Force | Out-Null
+New-Item -ItemType Directory -Path $artifactsDir -Force | Out-Null
+
+Write-Host 'publish (self-contained folder)...' -ForegroundColor Cyan
+& $dotnet publish $project `
+    -c Release `
+    -r win-x64 `
+    --self-contained true `
+    -p:Version=$Version `
+    -p:PublishSingleFile=false `
+    -o $publishDir
+if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
+
+$exe = Join-Path $publishDir 'Arcon.exe'
+if (-not (Test-Path $exe)) { throw "Expected $exe to exist after publish." }
+
+# Single-file publish still leaves the .pdb and (sometimes) native libraries next to the exe; ship only what runs.
+Get-ChildItem $publishDir -Filter '*.pdb' | Remove-Item -Force
+
+$zip = Join-Path $artifactsDir "Arcon-$Version-win-x64.zip"
+if (Test-Path $zip) { Remove-Item $zip -Force }
+Compress-Archive -Path (Join-Path $publishDir '*') -DestinationPath $zip -CompressionLevel Optimal
+Write-Host "portable: $zip" -ForegroundColor Green
+
+if ($SkipInstaller) {
+    Write-Host 'Skipping the installer (-SkipInstaller).' -ForegroundColor Yellow
+    return
+}
+
+$iscc = @(
+    (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'),
+    (Join-Path $env:ProgramFiles 'Inno Setup 6/ISCC.exe'),
+    (Get-Command ISCC.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
+) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+
+if (-not $iscc) {
+    Write-Warning 'Inno Setup 6 (ISCC.exe) was not found. Install it from https://jrsoftware.org/isdl.php or use -SkipInstaller.'
+    return
+}
+
+Write-Host "inno setup: $iscc" -ForegroundColor Cyan
+& $iscc (Join-Path $root 'installer/arcon.iss') "/DAppVersion=$Version" "/DSourceDir=$publishDir"
+if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed.' }
+
+$installer = Join-Path $artifactsDir "Arcon-Setup-$Version-win-x64.exe"
+if (-not (Test-Path $installer)) { throw "Expected $installer to exist after compilation." }
+
+foreach ($file in @($zip, $installer)) {
+    $size = [math]::Round((Get-Item $file).Length / 1MB, 1)
+    Write-Host ("{0} ({1} MB)" -f $file, $size) -ForegroundColor Green
+}

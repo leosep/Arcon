@@ -1,0 +1,212 @@
+using System.Buffers.Binary;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Arcon.Core.Totp;
+
+public enum TotpAlgorithm
+{
+    Sha1 = 1,
+    Sha256 = 2,
+    Sha512 = 3,
+}
+
+/// <summary>A parsed TOTP configuration (RFC 6238), optionally read from an <c>otpauth://</c> URI.</summary>
+public sealed record TotpConfig(string SecretBase32, int Digits = 6, int PeriodSeconds = 30, TotpAlgorithm Algorithm = TotpAlgorithm.Sha1, string? Issuer = null, string? Account = null)
+{
+    public static TotpConfig Parse(string value)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(value);
+        var trimmed = value.Trim();
+        if (!trimmed.StartsWith("otpauth://", StringComparison.OrdinalIgnoreCase))
+        {
+            return new TotpConfig(NormalizeSecret(trimmed));
+        }
+
+        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) ||
+            !string.Equals(uri.Host, "totp", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new FormatException("Only otpauth://totp/ links are supported.");
+        }
+
+        var query = ParseQuery(uri.Query);
+        if (!query.TryGetValue("secret", out var secret) || string.IsNullOrWhiteSpace(secret))
+        {
+            throw new FormatException("The otpauth link has no secret.");
+        }
+
+        var digits = query.TryGetValue("digits", out var digitsText) && int.TryParse(digitsText, CultureInfo.InvariantCulture, out var d) ? d : 6;
+        if (digits is not (6 or 8)) throw new FormatException("TOTP digits must be 6 or 8.");
+
+        var period = query.TryGetValue("period", out var periodText) && int.TryParse(periodText, CultureInfo.InvariantCulture, out var p) ? p : 30;
+        if (period is < 1 or > 300) throw new FormatException("TOTP period is out of range.");
+
+        var algorithm = query.TryGetValue("algorithm", out var algorithmText)
+            ? algorithmText.ToUpperInvariant() switch
+            {
+                "SHA1" => TotpAlgorithm.Sha1,
+                "SHA256" => TotpAlgorithm.Sha256,
+                "SHA512" => TotpAlgorithm.Sha512,
+                _ => throw new FormatException("Unsupported TOTP algorithm."),
+            }
+            : TotpAlgorithm.Sha1;
+
+        var label = Uri.UnescapeDataString(uri.AbsolutePath.Trim('/'));
+        var separator = label.IndexOf(':', StringComparison.Ordinal);
+        var issuer = query.TryGetValue("issuer", out var issuerText) ? issuerText : separator > 0 ? label[..separator] : null;
+        var account = separator > 0 ? label[(separator + 1)..] : label.Length > 0 ? label : null;
+
+        return new TotpConfig(NormalizeSecret(secret), digits, period, algorithm, issuer, account);
+    }
+
+    private static string NormalizeSecret(string secret)
+    {
+        var builder = new StringBuilder(secret.Length);
+        foreach (var c in secret)
+        {
+            if (c is ' ' or '-') continue;
+            var upper = char.ToUpperInvariant(c);
+            if (upper is >= 'A' and <= 'Z' or >= '2' and <= '7') builder.Append(upper);
+        }
+
+        if (builder.Length == 0) throw new FormatException("The TOTP secret is empty.");
+        return builder.ToString();
+    }
+
+    private static Dictionary<string, string> ParseQuery(string query)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pair in query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var separator = pair.IndexOf('=', StringComparison.Ordinal);
+            if (separator <= 0) continue;
+            result[Uri.UnescapeDataString(pair[..separator])] = Uri.UnescapeDataString(pair[(separator + 1)..]);
+        }
+
+        return result;
+    }
+}
+
+/// <summary>RFC 6238 TOTP, RFC 4226 HOTP.</summary>
+public static class TotpGenerator
+{
+    public const int DefaultPeriodSeconds = 30;
+    public const int DefaultDigits = 6;
+
+    public static string Generate(TotpConfig config, DateTimeOffset at)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        var counter = Math.Floor(at.ToUnixTimeSeconds() / (double)config.PeriodSeconds);
+        if (counter < 0) throw new ArgumentOutOfRangeException(nameof(at));
+        var code = Hotp(DecodeBase32(config.SecretBase32), (ulong)counter, config.Digits, config.Algorithm);
+        return code.ToString(CultureInfo.InvariantCulture).PadLeft(config.Digits, '0');
+    }
+
+    public static string Generate(string secret, DateTimeOffset at) => Generate(new TotpConfig(secret), at);
+
+    /// <summary>Seconds until the current code rolls over.</summary>
+    public static int SecondsRemaining(TotpConfig config, DateTimeOffset at)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        var seconds = at.ToUnixTimeSeconds();
+        var elapsed = seconds % config.PeriodSeconds;
+        return (int)(config.PeriodSeconds - elapsed);
+    }
+
+    /// <summary>Constant-time code check with a +/- window (default one period) for clock drift.</summary>
+    public static bool Verify(TotpConfig config, string code, DateTimeOffset at, int windowSteps = 1)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        if (string.IsNullOrWhiteSpace(code)) return false;
+        var normalized = code.Trim().Replace(" ", string.Empty, StringComparison.Ordinal);
+        if (normalized.Length != config.Digits || !normalized.All(char.IsAsciiDigit)) return false;
+
+        var counter = (long)Math.Floor(at.ToUnixTimeSeconds() / (double)config.PeriodSeconds);
+        for (var offset = -windowSteps; offset <= windowSteps; offset++)
+        {
+            var candidateCounter = counter + offset;
+            if (candidateCounter < 0) continue;
+            var candidate = Hotp(DecodeBase32(config.SecretBase32), (ulong)candidateCounter, config.Digits, config.Algorithm)
+                .ToString(CultureInfo.InvariantCulture)
+                .PadLeft(config.Digits, '0');
+            if (CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(candidate), Encoding.ASCII.GetBytes(normalized)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    [SuppressMessage(
+        "Security",
+        "CA5350:Do Not Use Weak Cryptographic Algorithms",
+        Justification = "RFC 6238/4226 interoperability fixes HMAC-SHA1 for TOTP; this is not used for vault confidentiality.")]
+    public static int Hotp(ReadOnlySpan<byte> key, ulong counter, int digits, TotpAlgorithm algorithm)
+    {
+        if (digits is < 6 or > 8) throw new ArgumentOutOfRangeException(nameof(digits));
+
+        Span<byte> counterBytes = stackalloc byte[8];
+        BinaryPrimitives.WriteUInt64BigEndian(counterBytes, counter);
+
+        Span<byte> hash = stackalloc byte[64];
+        int hashLength;
+        switch (algorithm)
+        {
+            case TotpAlgorithm.Sha1:
+                HMACSHA1.HashData(key, counterBytes, hash);
+                hashLength = 20;
+                break;
+            case TotpAlgorithm.Sha256:
+                HMACSHA256.HashData(key, counterBytes, hash);
+                hashLength = 32;
+                break;
+            case TotpAlgorithm.Sha512:
+                HMACSHA512.HashData(key, counterBytes, hash);
+                hashLength = 64;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(algorithm));
+        }
+
+        var offset = hash[hashLength - 1] & 0x0F;
+        var binary = ((hash[offset] & 0x7F) << 24)
+                     | (hash[offset + 1] << 16)
+                     | (hash[offset + 2] << 8)
+                     | hash[offset + 3];
+        var modulus = (int)Math.Pow(10, digits);
+        return binary % modulus;
+    }
+
+    /// <summary>RFC 4648 Base32 (A-Z, 2-7), padding optional.</summary>
+    public static byte[] DecodeBase32(string encoded)
+    {
+        if (string.IsNullOrWhiteSpace(encoded)) throw new FormatException("The Base32 secret is empty.");
+
+        var output = new List<byte>(encoded.Length * 5 / 8 + 1);
+        var bits = 0;
+        var value = 0;
+        foreach (var raw in encoded)
+        {
+            if (raw is '=' or ' ') continue;
+            var c = char.ToUpperInvariant(raw);
+            int digit = c switch
+            {
+                >= 'A' and <= 'Z' => c - 'A',
+                >= '2' and <= '7' => c - '2' + 26,
+                _ => throw new FormatException("The Base32 secret contains an invalid character."),
+            };
+            value = (value << 5) | digit;
+            bits += 5;
+            if (bits >= 8)
+            {
+                bits -= 8;
+                output.Add((byte)((value >> bits) & 0xFF));
+            }
+        }
+
+        return output.ToArray();
+    }
+}

@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Arcon.Desktop</RootNamespace>
+    <AssemblyName>Arcon</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\Arcon.App\Assets\arcon.ico</ApplicationIcon>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+
+    <!-- Release identity (shown by Explorer, the installer and the About box). -->
+    <Version>0.9.0</Version>
+    <Product>Arcón</Product>
+    <AssemblyTitle>Arcón</AssemblyTitle>
+    <Company>Arcon</Company>
+    <Description>Zero-knowledge, offline-first password manager.</Description>
+    <Copyright>Copyright © 2026 Arcon contributors</Copyright>
+    <NeutralLanguage>en</NeutralLanguage>
+
+    <!-- Self-contained publish into a normal folder: no single-file bundle, because the bundle must extract its native
+         libraries to %TEMP% at every start (fails on a full system drive and slows the cold start). -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Diagnostics" Condition="'$(Configuration)' == 'Debug'" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Arcon.App\Arcon.App.csproj" />
+    <ProjectReference Include="..\Arcon.Core\Arcon.Core.csproj" />
+    <ProjectReference Include="..\Arcon.Storage\Arcon.Storage.csproj" />
+  </ItemGroup>
+</Project>

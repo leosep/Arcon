@@ -1,0 +1,81 @@
+# 06 — Roadmap (agent: tick boxes as you complete; one task per commit)
+
+## Phase 0 — Foundations
+- [x] 0.1 Create solution + projects per docs/01 (Core, Storage, Sync, App, Desktop, Android, iOS, tests). Confirm `dotnet build` for Core+Desktop+tests
+      — Core, Storage, App, Desktop and three test projects exist and build; `Sync` arrives in Phase 4 and the mobile heads in
+      Phase 3/5 as separate CI targets (ADR 0004).
+- [x] 0.2 Directory.Build.props, analyzers, nullable, warnings-as-errors, .editorconfig, central package versions pinned
+      — plus `packages.lock.json` per project and NuGet audit as errors.
+- [x] 0.3 ~~CI workflow green~~ — **dropped by decision**: this repository has no CI. Builds, tests and the installers are
+      produced locally (ADR 0007) and `.github/workflows/ci.yml` was deleted. Local gates that replace it:
+      `dotnet build Arcon.sln`, `dotnet test Arcon.sln`, `dotnet list Arcon.sln package --vulnerable --include-transitive`,
+      plus the installer install/uninstall smoke test.
+- [x] 0.4 ADR 0002: Argon2id library spike (must run on Windows+Android; iOS AOT compile in CI)
+      — Konscious 1.3.1 (managed) chosen and pinned; vectors verified independently. ADR 0002.
+
+## Phase 1 — Core crypto & vault (Windows-testable, no UI)
+- [x] 1.1 `ICryptoProvider` + implementation (Argon2id, HKDF, AES-GCM, RNG) with RFC/NIST test vectors
+- [x] 1.2 `SecureBuffer`, zeroization utilities, tests
+- [x] 1.3 Secret Key generation/encoding/checksum  (ADR 0003 for the display format)
+- [x] 1.4 Key hierarchy (2SKD), wrap/unwrap VK, change-master-password, tests
+- [x] 1.5 Vault container read/write + records + AAD + padding + golden files + tamper tests
+- [x] 1.6 Item models (Login, Note, Card, Identity, ApiKey), index, folders/tags, tombstones, history
+- [x] 1.7 Manifest, hash chain, rollback detection
+- [x] 1.8 Password/passphrase generator, strength estimator, TOTP (RFC 6238)
+- [x] 1.9 Merge engine with HLC + property tests
+
+## Phase 2 — Local storage & Desktop app (Windows)
+- [x] 2.1 Atomic file store, rolling encrypted backups
+- [ ] 2.2 DI composition, navigation, theme, localization (en/es)
+      — composition, navigation and theme are done; en/es localization is still pending (all strings are English literals).
+- [x] 2.3 Create vault + Emergency Kit PDF + Unlock screens  (kit is printable HTML — ADR 0005)
+- [x] 2.4 Vault list/search/detail/edit, generator UI, TOTP UI
+- [x] 2.5 Auto-lock, clipboard clear, session lifecycle
+- [ ] 2.6 Windows quick unlock (Windows Hello / DPAPI-wrapped QK)
+      — DPAPI already protects local metadata; the QK wrap + Windows Hello prompt are still pending.
+- [ ] 2.7 Settings, security dashboard, import (Bitwarden JSON, CSV), encrypted export
+      — settings, imports (Bitwarden JSON + CSV) and the encrypted copy export are done; the security dashboard has
+      weak/reused counts but no "old/breached" section yet.
+
+## Phase 2B — Browser integration (ADR 0006)
+- [ ] 2.8 Native messaging host (`src/Arcon.BrowserBridge`): length-prefixed JSON over stdio, `allowed_origins`,
+      per-user registration/unregistration command, no keys and no vault access in the host
+- [ ] 2.9 Local agent endpoint in the desktop app (named pipe / Unix socket, user-only ACL, peer check), request/response
+      protocol `hello|status|match|fill|generate|save` with gesture tokens and ≤15 s one-shot fills
+- [ ] 2.10 WebExtension (TypeScript, `src/Arcon.Extension`): Chromium MV3 + Firefox build, `activeTab` only, popup listing
+      matches, fill/generate/save flows, warning on weak (www) matches, never unlocks the vault
+- [ ] 2.11 Cross-origin frame refusal, origin display in the confirmation UI, "why didn't it fill?" diagnostics without
+      leaking hosts
+- [ ] 2.12 CI packaging of both extension builds + developer checklist for Chrome Web Store / Edge Add-ons / Firefox AMO
+
+## Phase 3 — Android (testable on user's phone)
+- [ ] 3.1 Android head, responsive layout for phone
+- [ ] 3.2 Keystore + BiometricPrompt quick unlock
+- [ ] 3.3 FLAG_SECURE, sensitive clipboard, background lock, back-stack safety
+- [ ] 3.4 Tune Argon2id for mobile, performance pass
+- [ ] 3.5 Manual file sync (share/import encrypted vault via Android file picker)
+
+## Phase 4 — Cloud sync
+- [ ] 4.1 OAuth PKCE helper (desktop loopback, mobile custom scheme / platform auth browser)
+- [ ] 4.2 ITokenStore on Windows/Android
+- [ ] 4.3 SyncEngine + fake provider + conflict & breach-drill tests (docs/04 §7)
+- [ ] 4.4 OneDrive provider  4.5 Google Drive provider  4.6 Dropbox provider
+- [ ] 4.7 Sync UI, multi-provider redundancy, status/errors
+- [ ] 4.8 docs/OAUTH-SETUP.md with step-by-step provider app registration
+
+## Phase 5 — macOS & iOS (build in CI, verify via TestFlight/borrowed Mac)
+- [ ] 5.1 macOS desktop build in CI, Keychain/LocalAuthentication services
+- [ ] 5.2 iOS head, Keychain, FaceID/TouchID, privacy screen, pasteboard expiry
+- [ ] 5.3 iCloud Drive provider (Apple only)
+- [ ] 5.4 Signing/notarization/TestFlight pipeline documentation
+- [ ] 5.5 Maintain docs/KNOWN-UNVERIFIED.md
+
+## Phase 6 — More providers & hardening
+- [ ] 6.1 WebDAV/Nextcloud  6.2 S3-compatible  6.3 Box/pCloud
+- [ ] 6.4 HIBP opt-in  6.5 KDBX/1pux import  6.6 Fuzzing of parsers
+- [ ] 6.7 Full security review (docs/02 §6), SBOM, signed releases, third-party audit prep
+
+## Phase 7 — Autofill & extras
+- [ ] 7.1 Android AutofillService  7.2 iOS Credential Provider  7.3 Passkeys research
+- [ ] 7.4 Browser extension (native messaging) — moved to Phase 2B (2.8–2.12) so it ships with the desktop app;
+      Safari App Extension stays in Phase 5.4

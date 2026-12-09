@@ -1,0 +1,34 @@
+namespace Arcon.Core;
+
+/// <summary>Base type for all Arcon domain errors. Messages never contain secrets or raw paths.</summary>
+public abstract class ArconException : Exception
+{
+    protected ArconException(string message) : base(message) { }
+    protected ArconException(string message, Exception inner) : base(message, inner) { }
+}
+
+/// <summary>Wrong master password / secret key, or any AEAD authentication failure on unlock.</summary>
+public sealed class AuthenticationFailedException : ArconException
+{
+    public AuthenticationFailedException() : base("Could not unlock the vault: the master password or Secret Key is incorrect.") { }
+    public AuthenticationFailedException(string message) : base(message) { }
+}
+
+/// <summary>The vault bytes are malformed, failed authentication, or failed internal consistency checks.</summary>
+public sealed class VaultCorruptException : ArconException
+{
+    public VaultCorruptException(string message) : base(message) { }
+    public VaultCorruptException(string message, Exception inner) : base(message, inner) { }
+}
+
+/// <summary>An older (replayed) or non-monotonic vault revision was presented.</summary>
+public sealed class RollbackDetectedException : ArconException
+{
+    public RollbackDetectedException(string message) : base(message) { }
+}
+
+/// <summary>The container asks for a format/KDF we do not implement, or KDF parameters below the enforced floor.</summary>
+public sealed class UnsupportedFormatVersionException : ArconException
+{
+    public UnsupportedFormatVersionException(string message) : base(message) { }
+}

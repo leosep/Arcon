@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- No INTERNET, no storage permissions: the vault lives in the app-private folder and sync is not implemented yet.
+       allowBackup=false keeps adb/cloud backups away from vault.meta and the settings file. -->
+  <application android:label="Arcón"
+               android:icon="@mipmap/icon"
+               android:allowBackup="false"
+               android:fullBackupContent="false"
+               android:supportsRtl="true" />
+</manifest>

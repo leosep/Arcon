@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Arcon.Storage</RootNamespace>
+    <AssemblyName>Arcon.Storage</AssemblyName>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Arcon.Core\Arcon.Core.csproj" />
+  </ItemGroup>
+</Project>

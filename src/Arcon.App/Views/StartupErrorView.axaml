@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Arcon.App.ViewModels"
+             x:Class="Arcon.App.Views.StartupErrorView"
+             x:DataType="vm:StartupErrorViewModel">
+  <Border Classes="card" MaxWidth="520" VerticalAlignment="Center" HorizontalAlignment="Center">
+    <StackPanel Spacing="10">
+      <TextBlock Text="{Binding Title}" Classes="h2" />
+      <TextBlock Text="{Binding Message}" Classes="muted" />
+      <TextBlock Classes="muted"
+                 Text="Check that your profile folder is writable, then start Arcon again." />
+    </StackPanel>
+  </Border>
+</UserControl>

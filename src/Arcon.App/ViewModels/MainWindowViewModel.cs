@@ -1,0 +1,146 @@
+using System.Globalization;
+using Arcon.App.Services;
+using Arcon.Core;
+using Arcon.Core.Abstractions;
+using Arcon.Core.Crypto;
+using Arcon.Storage;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace Arcon.App.ViewModels;
+
+/// <summary>
+/// Application shell: owns the current screen, the auto-lock timer and the session lifecycle
+/// (docs/00 §3.2). Locking always drops the decrypted document and zeroes the derived keys.
+/// </summary>
+public sealed partial class MainWindowViewModel : ObservableObject, IShell, IDisposable
+{
+    private readonly VaultService _vault;
+    private readonly SettingsStore _settings;
+    private readonly IClipboardService _clipboard;
+    private readonly IFileDialogService _dialogs;
+    private readonly DispatcherTimer _autoLockTimer;
+    private DateTimeOffset _lastActivity = DateTimeOffset.UtcNow;
+    private bool _initialized;
+    private bool _disposed;
+
+    public MainWindowViewModel(
+        VaultService vault,
+        SettingsStore settings,
+        IClipboardService clipboard,
+        IFileDialogService dialogs)
+    {
+        ArgumentNullException.ThrowIfNull(vault);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(clipboard);
+        ArgumentNullException.ThrowIfNull(dialogs);
+
+        _vault = vault;
+        _settings = settings;
+        _clipboard = clipboard;
+        _dialogs = dialogs;
+
+        _autoLockTimer = new DispatcherTimer(TimeSpan.FromSeconds(5), DispatcherPriority.Background, OnAutoLockTick);
+        _autoLockTimer.Start();
+    }
+
+    [ObservableProperty]
+    private object? _current;
+
+    [ObservableProperty]
+    private string _statusMessage = string.Empty;
+
+    [ObservableProperty]
+    private bool _isBusy;
+
+    public VaultService Vault => _vault;
+
+    public SettingsStore Settings => _settings;
+
+    public IClipboardService Clipboard => _clipboard;
+
+    public IFileDialogService Dialogs => _dialogs;
+
+    public string VaultDirectory => _vault.VaultDirectory;
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound by the view.")]
+    public string VersionText =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"Arcon {typeof(MainWindowViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"} — offline, zero-knowledge password manager");
+
+    public async Task InitializeAsync(CancellationToken cancellationToken = default)
+    {
+        if (_initialized) return;
+        _initialized = true;
+
+        try
+        {
+            var probe = await _vault.ProbeAsync(cancellationToken).ConfigureAwait(true);
+            Navigate(probe.Exists ? new UnlockViewModel(this, probe) : new SetupViewModel(this));
+        }
+        catch (ArconException ex)
+        {
+            SetStatus(ex.Message);
+            Navigate(new UnlockViewModel(this, new VaultProbe(true, null)));
+        }
+        catch (IOException ex)
+        {
+            SetStatus("Could not read the vault folder: " + ex.Message);
+            Navigate(new UnlockViewModel(this, new VaultProbe(true, null)));
+        }
+    }
+
+    public void Navigate(object viewModel)
+    {
+        (Current as IDisposable)?.Dispose();
+        Current = viewModel;
+    }
+
+    public void Lock(string? notice = null)
+    {
+        var header = _vault.Current?.Header;
+        _vault.Lock();
+        Navigate(new UnlockViewModel(this, new VaultProbe(header is not null, header), notice));
+        SetStatus(notice ?? "Vault locked. Decrypted data and keys were cleared from memory.");
+    }
+
+    public void NoteActivity() => _lastActivity = DateTimeOffset.UtcNow;
+
+    public void SetStatus(string message) => StatusMessage = message;
+
+    public async Task SaveAsync(CancellationToken cancellationToken = default)
+    {
+        await _vault.SaveAsync(cancellationToken).ConfigureAwait(true);
+        NoteActivity();
+    }
+
+    [RelayCommand]
+    private void LockNow() => Lock();
+
+    [RelayCommand]
+    private void TrackActivity() => NoteActivity();
+
+    private void OnAutoLockTick(object? sender, EventArgs e)
+    {
+        if (!_vault.IsUnlocked) return;
+
+        var timeoutMinutes = _settings.Current.AutoLockMinutes;
+        if (timeoutMinutes <= 0) return;
+
+        var idle = DateTimeOffset.UtcNow - _lastActivity;
+        if (idle < TimeSpan.FromMinutes(timeoutMinutes)) return;
+
+        Lock("Vault locked automatically after inactivity.");
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _autoLockTimer.Stop();
+        _vault.Dispose();
+        (Current as IDisposable)?.Dispose();
+    }
+}

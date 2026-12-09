@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Arcon.App.ViewModels"
+             xmlns:converters="using:Avalonia.Data.Converters"
+             x:Class="Arcon.App.Views.UnlockView"
+             x:DataType="vm:UnlockViewModel">
+  <StackPanel MaxWidth="460" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+
+    <TextBlock Text="{Binding Title}" Classes="h1" />
+    <TextBlock Text="{Binding Subtitle}" Classes="muted" />
+
+    <Border Classes="card" IsVisible="{Binding VaultExists}">
+      <StackPanel Spacing="10">
+        <TextBlock Text="{Binding Notice}" Classes="muted" IsVisible="{Binding HasNotice}" />
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Master password" Classes="caption" />
+          <TextBox Text="{Binding MasterPassword}" PasswordChar="{Binding MaskChar}"
+                   Watermark="Master password" />
+        </StackPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding ShowSecretKeyField}">
+          <TextBlock Text="Secret Key" Classes="caption" />
+          <TextBox Text="{Binding SecretKeyText}" FontFamily="Cascadia Mono, Consolas, monospace"
+                   Watermark="A3-XXXXXX-XXXXXX-XXXXX-XXXXX-XXXXX" />
+        </StackPanel>
+
+        <CheckBox Content="Show what I type" IsChecked="{Binding IsRevealed}" />
+
+        <TextBlock Text="{Binding ErrorMessage}" Classes="danger" IsVisible="{Binding HasError}" />
+
+        <Button Content="Unlock" Classes="primary" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center" IsDefault="True"
+                Command="{Binding UnlockCommand}" IsEnabled="{Binding CanUnlock}" />
+
+        <TextBlock Text="{Binding VaultHint}" Classes="muted" />
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card" IsVisible="{Binding VaultExists, Converter={x:Static converters:BoolConverters.Not}}">
+      <TextBlock Classes="muted"
+                 Text="The vault file for this folder could not be found. Restart Arcon or point it at a folder that contains vault.arc." />
+    </Border>
+  </StackPanel>
+</UserControl>

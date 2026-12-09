@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:behaviors="using:Arcon.App.Behaviors"
+             x:Class="Arcon.App.Views.MainView"
+             x:CompileBindings="False"
+             behaviors:ActivityMonitor.Command="{Binding TrackActivityCommand}">
+  <!-- The shell without a window: shared by the desktop window and the mobile single-view host. -->
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="0,0,0,1" Padding="20,12">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Border Width="30" Height="30" CornerRadius="8" ClipToBounds="True">
+            <Image Source="avares://Arcon.App/Assets/arcon-512.png" Width="30" Height="30" />
+          </Border>
+          <TextBlock Text="Arcón" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <TextBlock Grid.Column="1" Text="{Binding VersionText}" Classes="muted"
+                   VerticalAlignment="Center" HorizontalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" Margin="8,0" />
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Content="Lock now" Classes="danger" Command="{Binding LockNowCommand}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <ContentControl Grid.Row="1" Content="{Binding Current}" Margin="16" />
+
+    <Border Grid.Row="2" Background="{DynamicResource SurfaceAltBrush}" Padding="20,8"
+            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" Classes="muted" TextWrapping="NoWrap"
+                   TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Column="1" Text="{Binding VaultDirectory}" Classes="muted" TextWrapping="NoWrap"
+                   TextTrimming="CharacterEllipsis" MaxWidth="420" />
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

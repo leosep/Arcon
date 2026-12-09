@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Arcon.Android</RootNamespace>
+    <AssemblyName>Arcon.Android</AssemblyName>
+
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <ApplicationId>com.arcon.passwordmanager</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.9.0</ApplicationDisplayVersion>
+
+    <!-- Release builds are not trimmed or AOT-compiled yet: Avalonia's XAML loader and the source-generated JSON
+         context need the full assembly graph, and an untrimmed APK is the honest starting point for Phase 3. -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <RunAOTCompilation>false</RunAOTCompilation>
+    <AndroidLinkMode>None</AndroidLinkMode>
+
+    <ApplicationTitle>Arcón</ApplicationTitle>
+    <ApplicationIcon>Resources\mipmap-xxxhdpi\icon.png</ApplicationIcon>
+    <AndroidUseAapt2>true</AndroidUseAapt2>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Arcon.App\Arcon.App.csproj" />
+    <ProjectReference Include="..\Arcon.Core\Arcon.Core.csproj" />
+    <ProjectReference Include="..\Arcon.Storage\Arcon.Storage.csproj" />
+  </ItemGroup>
+</Project>
