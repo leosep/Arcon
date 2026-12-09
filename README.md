@@ -23,6 +23,50 @@ Every build is produced locally on a Windows machine (there is no CI) and attach
 Both Windows files are self-contained (no .NET runtime needed) and unsigned, so SmartScreen warns on first run: choose
 *More info* → *Run anyway*. The download size is ~34 MB (setup) and ~45 MB (portable) because they bundle the runtime.
 
+## Screenshots
+
+Rendered from the real views by `tools/Arcon.Screenshots` (headless Avalonia with the Skia backend): the tool creates a
+vault, fills it with sample items, encrypts it, unlocks it and deletes it again, so the data and the Secret Key shown
+below are not real.
+
+<p align="center">
+  <img src="docs/screenshots/01-setup.png" alt="Create your vault" width="820">
+  <br><sub>First run: master password with a live strength meter and the optional Secret Key.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/02-secret-key.png" alt="Secret Key" width="820">
+  <br><sub>The Secret Key is shown once, with the Emergency Kit button and the calibrated Argon2id parameters.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/03-unlock.png" alt="Unlock" width="820">
+  <br><sub>Unlock with the master password and the Secret Key; the header shows the vault id, epoch and KDF.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/04-vault.png" alt="Vault" width="820">
+  <br><sub>The unlocked vault: filters, search, masked password, live TOTP code and notes.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/05-editor.png" alt="Item editor" width="820">
+  <br><sub>Editing an item: folders, tags, URL list and TOTP secret.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/06-generator.png" alt="Password generator" width="820">
+  <br><sub>Password and passphrase generator, seeded from the OS CSPRNG.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/07-settings.png" alt="Settings" width="820">
+  <br><sub>Settings: security summary, auto-lock, clipboard expiry and master password change.</sub>
+</p>
+
+The capture tool is not part of `Arcon.sln` (it is only needed when the UI changes):
+`dotnet run --project tools/Arcon.Screenshots -- docs/screenshots`.
+
 ## Security model in one paragraph
 
 The master password is stretched with Argon2id and combined with a 128-bit device-held Secret Key (two-secret key
@@ -43,6 +87,7 @@ recovery escrow — if the master password and the Secret Key are both lost, the
 | `src/Arcon.App` | Avalonia shared UI: views, view models, services, theme |
 | `src/Arcon.Desktop` | Windows/macOS/Linux head (DPAPI metadata protection) |
 | `tests/` | Core (126), Storage (14) and headless App (9) tests |
+| `tools/Arcon.Screenshots` | Renders the README screenshots from the real views (headless Avalonia + Skia, not in the solution) |
 | `installer/arcon.iss` | Inno Setup script for the per-user Windows installer |
 | `scripts/build-installer.ps1` | Local build of the portable zip and the installer (no CI/CD) |
 | `scripts/make-icon.ps1` | Regenerates `src/Arcon.App/Assets/arcon.ico` (window, `Arcon.exe`, installer) |
