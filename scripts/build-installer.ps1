@@ -10,7 +10,7 @@
       Arcon-Setup-<version>-win-x64.exe  per-user installer (Inno Setup 6, no admin rights)
 
 .PARAMETER Version
-    Overrides the version taken from src\Arcon.Desktop\Arcon.Desktop.csproj.
+    Overrides the version taken from Directory.Build.props (the same value every assembly uses).
 
 .PARAMETER SkipInstaller
     Only produce the portable zip (useful when Inno Setup is not installed).
@@ -65,20 +65,27 @@ function Find-Dotnet {
 }
 
 if (-not $Version) {
-    [xml]$projectXml = Get-Content $project
-    $Version = $projectXml.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-    if (-not $Version) { $Version = '0.9.0' }
+    # The version lives in Directory.Build.props (one place for every assembly). Fall back to the project file
+    # only if that property disappears, so a stale script never silently ships the wrong number.
+    foreach ($props in @((Join-Path $root 'Directory.Build.props'), $project)) {
+        if (-not (Test-Path $props)) { continue }
+        [xml]$xml = Get-Content $props
+        $found = $xml.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+        if ($found) { $Version = $found; break }
+    }
+    if (-not $Version) { throw 'Could not determine the release version (expected <Version> in Directory.Build.props).' }
 }
 
 $dotnet = Find-Dotnet
 Write-Host "Using $dotnet (SDK $(& $dotnet --version))" -ForegroundColor Cyan
 Write-Host "Version $Version" -ForegroundColor Cyan
 
-# Self-contained publish pulls the .NET runtime packs (~200 MB). Keep every cache, scratch file and package inside
-# the repository so the build never depends on spare room on the system drive.
+# Self-contained publish pulls the .NET runtime packs (~200 MB). Keep every cache, scratch file and package under
+# artifacts/ so the build never depends on spare room on the system drive - but honour an existing NUGET_PACKAGES
+# (for example a redirected global cache on another drive) instead of re-downloading everything.
 $cacheRoot = Join-Path $artifactsDir '.cache'
 New-Item -ItemType Directory -Path $cacheRoot -Force | Out-Null
-$env:NUGET_PACKAGES = Join-Path $cacheRoot 'packages'
+if (-not $env:NUGET_PACKAGES) { $env:NUGET_PACKAGES = Join-Path $cacheRoot 'packages' }
 $env:NUGET_HTTP_CACHE_PATH = Join-Path $cacheRoot 'http-cache'
 $env:DOTNET_CLI_HOME = Join-Path $cacheRoot 'dotnet-home'
 $env:TEMP = Join-Path $cacheRoot 'temp'
@@ -90,6 +97,12 @@ foreach ($dir in @($env:NUGET_PACKAGES, $env:NUGET_HTTP_CACHE_PATH, $env:DOTNET_
 if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force }
 New-Item -ItemType Directory -Path $publishDir -Force | Out-Null
 New-Item -ItemType Directory -Path $artifactsDir -Force | Out-Null
+
+# Restore with the target runtime: without this the asset graph has no RID section, so RID-specific native assets
+# (libSkiaSharp.dll) are left out of the publish output and the app crashes at startup with DllNotFoundException.
+Write-Host 'restore (win-x64)...' -ForegroundColor Cyan
+& $dotnet restore $project -r win-x64
+if ($LASTEXITCODE -ne 0) { throw 'dotnet restore (win-x64) failed.' }
 
 Write-Host 'publish (self-contained folder)...' -ForegroundColor Cyan
 & $dotnet publish $project `

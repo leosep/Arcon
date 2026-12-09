@@ -8,8 +8,8 @@
     <ApplicationIcon>..\Arcon.App\Assets\arcon.ico</ApplicationIcon>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
 
-    <!-- Release identity (shown by Explorer, the installer and the About box). -->
-    <Version>0.9.0</Version>
+    <!-- Release identity (shown by Explorer, the installer and the About box). The version itself lives in
+         Directory.Build.props so every assembly reports the same one. -->
     <Product>Arcón</Product>
     <AssemblyTitle>Arcón</AssemblyTitle>
     <Company>Arcon</Company>
@@ -26,7 +26,6 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />
-    <PackageReference Include="Avalonia.Diagnostics" Condition="'$(Configuration)' == 'Debug'" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
   </ItemGroup>
 

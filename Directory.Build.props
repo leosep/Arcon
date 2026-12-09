@@ -1,5 +1,7 @@
 <Project>
   <PropertyGroup>
+    <!-- Single source of the release version: every assembly, the zip and the installer derive from it. -->
+    <Version>0.9.0</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

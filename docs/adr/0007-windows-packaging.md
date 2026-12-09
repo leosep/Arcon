@@ -13,7 +13,8 @@ by an installer or an uninstaller.
 | Item | Choice |
 |---|---|
 | Build | `scripts/build-installer.ps1` (PowerShell 5.1, no dependencies beyond the .NET SDK) |
-| Publishing | `dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true`, **no trimming** (XAML/reflection) |
+| Version | One `<Version>` in `Directory.Build.props`; every assembly, the zip and the installer name derive from it |
+| Publishing | `dotnet restore -r win-x64` then `dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false` into a folder, **no trimming** (XAML/reflection) |
 | Portable artefact | `artifacts/Arcon-<version>-win-x64.zip` |
 | Installer | Inno Setup 6 (`installer/arcon.iss`) → `artifacts/Arcon-Setup-<version>-win-x64.exe` |
 | Install scope | **Per user**: `%LOCALAPPDATA%\Programs\Arcon`, `PrivilegesRequired=lowest`, no services, no machine-wide keys |
@@ -40,6 +41,14 @@ by an installer or an uninstaller.
 * Every release is built on a Windows machine with the .NET 10 SDK and Inno Setup 6; the README documents the commands.
   This is a conscious trade-off: reproducible builds are manual until a signing/release pipeline exists (roadmap 6.7).
 * The self-contained publish downloads the .NET runtime packs on first use (~200 MB). All NuGet, HTTP and temp caches are
-  redirected under `artifacts/.cache`, so the build works even when the system drive is full and leaves no residue elsewhere.
+  redirected under `artifacts/.cache` (an externally set `NUGET_PACKAGES`, such as a redirected global cache, is honoured
+  instead of re-downloading), so the build works even when the system drive is full and leaves no residue elsewhere.
+* **Restore must run with the target RID before publishing.** `dotnet publish -r win-x64` without a preceding
+  `dotnet restore -r win-x64` can publish an asset graph with no RID section, which silently drops RID-specific native
+  assets: the app then starts and dies with `DllNotFoundException: libSkiaSharp`. The script always restores first, and
+  `libSkiaSharp.dll` is expected in the publish folder.
+* A stale `obj/` after the global package cache is moved or repaired keeps the old file list for a package (NuGet treats
+  the folder as installed when `.nupkg.metadata` matches), so the natives stay missing until `obj/` is deleted. When the
+  cache is touched, delete `obj/` and `bin/` before rebuilding.
 * Code signing needs a certificate; until then the README tells users how to bypass SmartScreen and why the warning appears.
 * macOS/Linux packaging (`.dmg`, AppImage/`.deb`) is out of scope here and stays with the platform phases.
