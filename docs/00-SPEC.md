@@ -1,4 +1,4 @@
-# 00 — Product Specification: Arcon (Arcón)
+# 00 — Product Specification: Arcon
 
 ## 1. Vision
 A password manager that is secure even if the user's storage (local disk or cloud drive) is fully breached.

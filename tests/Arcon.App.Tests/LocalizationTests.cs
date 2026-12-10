@@ -38,7 +38,7 @@ public sealed class LocalizationTests : IDisposable
     /// <summary>Literals that are deliberately identical in every language.</summary>
     private static readonly string[] AllowedLiterals =
     {
-        "Arcón",                                        // brand
+        "Arcon",                                        // brand
         "A3-XXXXXX-XXXXXX-XXXXX-XXXXX-XXXXX",           // Secret Key format sample
         "A–Z", "a–z", "0–9", "-",                       // character classes and separator sample
     };

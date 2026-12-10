@@ -4,7 +4,7 @@ Status: Accepted (2026-12-09). Supersedes nothing; extends docs/00 §3.5 and roa
 
 ## Context
 
-The product requirement is that Arcón works with the most popular browsers, not only through copy/paste. `docs/00 §3.5`
+The product requirement is that Arcon works with the most popular browsers, not only through copy/paste. `docs/00 §3.5`
 already names a desktop browser extension over native messaging for v2, and `docs/02 T8` requires strict domain matching
 with a warning on mismatch. Nothing in the codebase implements this yet.
 

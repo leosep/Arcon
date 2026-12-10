@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Builds the Windows installers for Arcón locally. There is no CI/CD release pipeline by design:
+    Builds the Windows installers for Arcon locally. There is no CI/CD release pipeline by design:
     every artefact is produced on this machine with pinned package versions from Directory.Packages.props.
 
 .DESCRIPTION

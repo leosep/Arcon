@@ -159,7 +159,7 @@ public sealed class LoopbackOAuthListener : IDisposable
             var result = ParseCallback(queryIndex < 0 ? string.Empty : target[(queryIndex + 1)..]);
             try
             {
-                await WriteResponseAsync(stream, 200, "Sign-in finished. You can close this window and return to Arcón.", connectionCts.Token)
+                await WriteResponseAsync(stream, 200, "Sign-in finished. You can close this window and return to Arcon.", connectionCts.Token)
                     .ConfigureAwait(false);
             }
             catch (Exception ex) when (
@@ -283,7 +283,7 @@ public sealed class LoopbackOAuthListener : IDisposable
     private static async Task WriteResponseAsync(NetworkStream stream, int status, string message, CancellationToken cancellationToken)
     {
         var body = Encoding.UTF8.GetBytes(
-            "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Arcón</title></head><body><p>"
+            "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Arcon</title></head><body><p>"
             + WebUtility.HtmlEncode(message)
             + "</p></body></html>");
         var reason = status == 200 ? "OK" : status == 404 ? "Not Found" : "Bad Request";

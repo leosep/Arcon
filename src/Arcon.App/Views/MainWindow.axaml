@@ -3,7 +3,7 @@
         xmlns:views="using:Arcon.App.Views"
         x:Class="Arcon.App.Views.MainWindow"
         x:CompileBindings="False"
-        Title="Arcón"
+        Title="Arcon"
         Icon="/Assets/arcon.ico"
         Width="1180" Height="780"
         MinWidth="880" MinHeight="620"

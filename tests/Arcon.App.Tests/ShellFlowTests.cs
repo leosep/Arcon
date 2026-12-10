@@ -268,7 +268,7 @@ public sealed class ShellFlowTests
     {
         var window = new MainWindow();
 
-        window.Title.Should().Be("Arcón");
+        window.Title.Should().Be("Arcon");
         window.Icon.Should().NotBeNull("the icon is loaded from the embedded AvaloniaResource");
         window.Width.Should().BeGreaterThan(0);
     }

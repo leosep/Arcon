@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Regenerates the Arcón app icon (assets are committed; this script makes them reproducible).
+    Regenerates the Arcon app icon (assets are committed; this script makes them reproducible).
 
 .DESCRIPTION
     Draws the mark with GDI+ at 512x512 and downsamples it with high-quality interpolation, then writes:

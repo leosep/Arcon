@@ -1,4 +1,4 @@
-# Arcón
+# Arcon
 
 A zero-knowledge, offline-first password manager in C# / .NET 10 with Avalonia UI (Windows, macOS, Linux, Android, iOS from
 one codebase). Cloud sync is optional and always end-to-end encrypted: providers only ever store opaque ciphertext.
@@ -104,7 +104,7 @@ dotnet test Arcon.sln
 dotnet run --project src/Arcon.Desktop
 ```
 
-On first launch Arcón shows the **setup** screen: choose a master password (minimum 12 characters and a strength gate),
+On first launch Arcon shows the **setup** screen: choose a master password (minimum 12 characters and a strength gate),
 optionally keep the Secret Key requirement (recommended), then save the **Emergency Kit** — the only place the Secret Key is
 displayed. The vault lives in `%APPDATA%\Arcon\vault\vault.arc` with a protected `vault.meta` (rollback marker, device id) and
 up to five rolling encrypted backups (`vault.arc.bak-1…5`). Settings are non-secret JSON in `%APPDATA%\Arcon\settings.json`.

@@ -87,6 +87,10 @@
       per item (`SyncConflictInfo`, ADR 0010), a re-keyed remote is `VaultReKeyedException` with an explicit
       `ReplaceRemoteWithLocalAsync` recovery, and a local save that races a sync fails closed (`LocalVaultChangedException`).
 - [ ] 4.4 OneDrive provider  4.5 Google Drive provider  4.6 Dropbox provider
+      — 2026-12-10: the product owner chose **OneDrive first**; 4.5/4.6 wait until after 1.0. 4.4 is blocked on one
+      manual step only: a Microsoft Entra app registration (public client, PKCE, no secret) whose client id goes into
+      `docs/OAUTH-SETUP.md`. The provider class and its contract tests can be written against a fake Graph endpoint
+      before the id exists.
 - [ ] 4.7 Sync UI, multi-provider redundancy, status/errors
       — must also handle re-keying: changing the master password (or rotating the Secret Key / Vault Key) rewrites the
       header, so every other device gets `VaultReKeyedException`; the UI has to ask which copy wins and then call

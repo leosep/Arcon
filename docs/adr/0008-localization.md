@@ -33,7 +33,7 @@ The options were:
 | Change notification | `SetCulture` raises `PropertyChanged("Item[]")` (invalidates every XAML binding) and `PropertyChanged("Culture")` (view models re-raise their computed text via `LocalizedObservableObject`) |
 | Culture scope | `SetCulture` sets `CultureInfo.CurrentUICulture` only; formatting follows `CurrentCulture` so numbers stay natural per language |
 | Core | Stays culture-free and English. `Arcon.Core` exposes **types and enums** (`AuthenticationFailedException`, `VaultCorruptException`, `RollbackDetectedException`, `UnsupportedFormatVersionException`, `PasswordStrengthLevel`, `MasterPasswordIssue`); the UI maps them to text in `Localization/ErrorText.cs` with a fallback to `ex.Message` |
-| Deliberately untranslated | Brand `Arcón`, `TOTP`, `Argon2id`/`Wi-Fi`/`CVV`/`MM`, the Secret Key sample `A3-…`, character-class labels `A–Z`/`a–z`/`0–9`, mask glyphs, Import parser warnings (they quote file content), and file names |
+| Deliberately untranslated | Brand `Arcon`, `TOTP`, `Argon2id`/`Wi-Fi`/`CVV`/`MM`, the Secret Key sample `A3-…`, character-class labels `A–Z`/`a–z`/`0–9`, mask glyphs, Import parser warnings (they quote file content), and file names |
 | Selector labels | `English` / `Español` stay in their own language; only "System (follow the operating system)" is translated |
 
 ## Why not .resx

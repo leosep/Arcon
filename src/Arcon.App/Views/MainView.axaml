@@ -15,7 +15,7 @@
           <Border Width="30" Height="30" CornerRadius="8" ClipToBounds="True">
             <Image Source="avares://Arcon.App/Assets/arcon-512.png" Width="30" Height="30" />
           </Border>
-          <TextBlock Text="Arcón" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock Text="Arcon" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" />
         </StackPanel>
 
         <TextBlock Grid.Column="1" Text="{Binding VersionText}" Classes="muted"

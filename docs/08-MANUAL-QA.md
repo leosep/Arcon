@@ -56,12 +56,12 @@ light and dark theme. Optional but valuable: a VM with 4 GB RAM and a slow disk.
 |---|---|---|---|
 | A1 | P0 | Run `Arcon-Setup-<ver>-win-x64.exe` as a standard user (no admin) | Installs into `%LOCALAPPDATA%\Programs\Arcon`, no UAC prompt, Start-menu shortcut appears |
 | A2 | P1 | SmartScreen appears on first run | Warning is shown (build is unsigned) and "More info → Run anyway" works; document it, do not hide it |
-| A3 | P1 | Launch the installed app | Window opens < 3 s on SSD, icon in the title bar and taskbar, title "Arcón" |
-| A4 | P1 | Settings → Apps & features → Arcón → Uninstall | Uninstaller removes the program folder and the Start-menu shortcut; `%APPDATA%\Arcon` (or `ARCON_HOME`) is **untouched** |
-| A5 | P0 | Unzip the portable build into a folder with a space and a non-ASCII character (`C:\Users\Test\Mis programas\Arcón`), run `Arcon.exe` | Starts and can create a vault there; no missing-DLL crash |
+| A3 | P1 | Launch the installed app | Window opens < 3 s on SSD, icon in the title bar and taskbar, title "Arcon" |
+| A4 | P1 | Settings → Apps & features → Arcon → Uninstall | Uninstaller removes the program folder and the Start-menu shortcut; `%APPDATA%\Arcon` (or `ARCON_HOME`) is **untouched** |
+| A5 | P0 | Unzip the portable build into a folder with a space and a non-ASCII character (`C:\Users\Test\Mis programas\Arcon`), run `Arcon.exe` | Starts and can create a vault there; no missing-DLL crash |
 | A6 | P1 | Install version N over version N-1 with an existing vault | New version opens the existing vault with the same master password + Secret Key; no data change |
 | A7 | P1 | Run two instances at once | Second instance either focuses the first or opens read-only; it must not corrupt the vault (no lost items after both close) |
-| A8 | P2 | Add/Remove Programs entry | Name, version, publisher and icon are correct; "Arcón" is spelled with the accent |
+| A8 | P2 | Add/Remove Programs entry | Name, version, publisher and icon are correct; the product name reads exactly `Arcon` (no accent) |
 
 ## 4. B — First run, vault creation, Emergency Kit *(now)*
 
@@ -93,7 +93,7 @@ light and dark theme. Optional but valuable: a VM with 4 GB RAM and a slow disk.
 | C9 | P2 | Unlock with the vault file renamed/missing | Clear "vault not found" state, no crash, no stack trace |
 | C10 | P0 | Settings → Quick unlock with the master password; lock; press "Quick unlock"; approve the Windows Hello prompt | Vault opens; no master password typed; `vault\quick-unlock.json` exists and `%ARCON_HOME%` contains no plaintext Vault Key (spot-check with a hex editor) |
 | C11 | P0 | On the unlock screen, cancel the Hello prompt, then fail it 5 times | Each cancel returns to the password fields with an explanatory message; the 5th failure deletes the wrap and the device key, hides the button, and the master password still opens the vault |
-| C12 | P1 | Enable quick unlock, restart Windows, reopen Arcón | No quick-unlock button (the master password is required after a reboot); "Quick unlock" can be enabled again afterwards |
+| C12 | P1 | Enable quick unlock, restart Windows, reopen Arcon | No quick-unlock button (the master password is required after a reboot); "Quick unlock" can be enabled again afterwards |
 | C13 | P1 | Enable quick unlock, change the master password, lock | Quick unlock is off (deleted, not merely expired); enabling it again asks for the new password |
 | C14 | P1 | Copy a saved `vault\quick-unlock.json` from another vault/epoch into `%ARCON_HOME%\vault`, then launch | "different vault or key generation" notice, the file is deleted, the vault stays locked until the master password is entered |
 | C15 | P2 | Delete `%ARCON_HOME%\device-key.dat`, then press Quick unlock | Refused and the wrap is deleted (the device key is gone); the master password still works. Screenshot the message for the release notes |

@@ -17,8 +17,8 @@
 
     <!-- Release identity (shown by Explorer, the installer and the About box). The version itself lives in
          Directory.Build.props so every assembly reports the same one. -->
-    <Product>Arcón</Product>
-    <AssemblyTitle>Arcón</AssemblyTitle>
+    <Product>Arcon</Product>
+    <AssemblyTitle>Arcon</AssemblyTitle>
     <Company>Arcon</Company>
     <Description>Zero-knowledge, offline-first password manager.</Description>
     <Copyright>Copyright © 2026 Arcon contributors</Copyright>
