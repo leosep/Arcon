@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace Arcon.Sync.OAuth;
@@ -142,8 +143,19 @@ public sealed class LoopbackOAuthListener : IDisposable
             }
 
             var result = ParseCallback(queryIndex < 0 ? string.Empty : target[(queryIndex + 1)..]);
-            await WriteResponseAsync(stream, 200, "Sign-in finished. You can close this window and return to Arcón.", connectionCts.Token)
-                .ConfigureAwait(false);
+            try
+            {
+                await WriteResponseAsync(stream, 200, "Sign-in finished. You can close this window and return to Arcón.", connectionCts.Token)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (
+                ex is IOException or SocketException or ObjectDisposedException
+                || (ex is OperationCanceledException && !flowCts.IsCancellationRequested))
+            {
+                // The browser already sent the callback; a page that is never read (or a connection that closes early)
+                // must not throw away the code we just parsed.
+            }
+
             return result;
         }
         catch (OperationCanceledException) when (flowCts.IsCancellationRequested)
@@ -225,25 +237,33 @@ public sealed class LoopbackOAuthListener : IDisposable
         // The buffer must be as large as the declared bound, or a head between the two sizes throws instead of failing
         // with a 400 (regression: this used to be a 2 KiB buffer under a 16 KiB limit).
         var buffer = new byte[MaxRequestBytes];
-        var total = 0;
-        while (total < MaxRequestBytes)
+        try
         {
-            var read = await stream.ReadAsync(buffer.AsMemory(total), cancellationToken).ConfigureAwait(false);
-            if (read == 0) return null;
-            total += read;
+            var total = 0;
+            while (total < MaxRequestBytes)
+            {
+                var read = await stream.ReadAsync(buffer.AsMemory(total), cancellationToken).ConfigureAwait(false);
+                if (read == 0) return null;
+                total += read;
 
-            var end = buffer.AsSpan(0, total).IndexOf("\r\n\r\n"u8);
-            if (end < 0) continue;
+                var end = buffer.AsSpan(0, total).IndexOf("\r\n\r\n"u8);
+                if (end < 0) continue;
 
-            var head = Encoding.ASCII.GetString(buffer, 0, end);
-            var firstLine = head.Split("\r\n", StringSplitOptions.None)[0];
-            var parts = firstLine.Split(' ');
-            if (parts.Length < 2 || parts[0] != "GET" || parts[1].Length == 0) return null;
-            return parts[1];
+                var head = Encoding.ASCII.GetString(buffer, 0, end);
+                var firstLine = head.Split("\r\n", StringSplitOptions.None)[0];
+                var parts = firstLine.Split(' ');
+                if (parts.Length < 2 || parts[0] != "GET" || parts[1].Length == 0) return null;
+                return parts[1];
+            }
+
+            // More than 16 KiB of request head is not a browser redirect; the caller answers 400 and keeps waiting.
+            return null;
         }
-
-        // More than 16 KiB of request head is not a browser redirect; the caller answers 400 and keeps waiting.
-        return null;
+        finally
+        {
+            // The request head carries the authorization code, so it is wiped like any other secret buffer.
+            CryptographicOperations.ZeroMemory(buffer);
+        }
     }
 
     private static async Task WriteResponseAsync(NetworkStream stream, int status, string message, CancellationToken cancellationToken)
