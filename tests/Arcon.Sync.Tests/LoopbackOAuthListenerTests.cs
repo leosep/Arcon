@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using Arcon.Sync.OAuth;
 using FluentAssertions;
 using Xunit;
@@ -66,6 +68,65 @@ public sealed class LoopbackOAuthListenerTests
     }
 
     [Fact]
+    public async Task Listener_HandlesARequestHeadLargerThanTwoKiB_AndStillWaitsForTheCallback()
+    {
+        using var listener = new LoopbackOAuthListener(TimeSpan.FromSeconds(10));
+        listener.Start();
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+
+        var waiting = listener.WaitForCallbackAsync();
+
+        // Regression: the read buffer used to be 2 KiB under a 16 KiB bound, so this threw instead of answering.
+        var oversized = "GET /junk?" + new string('a', 3000) + " HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n";
+        var response = await SendRawAsync(listener.Port, oversized);
+        response.Should().StartWith("HTTP/1.1 404");
+
+        using var callback = await http.GetAsync(listener.RedirectUri + "?code=code-3&state=" + Uri.EscapeDataString(State));
+        callback.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await waiting).Code.Should().Be("code-3");
+    }
+
+    [Fact]
+    public async Task Listener_AnswersAMalformedRequestWith400_AndStillWaitsForTheCallback()
+    {
+        using var listener = new LoopbackOAuthListener(TimeSpan.FromSeconds(10));
+        listener.Start();
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+
+        var waiting = listener.WaitForCallbackAsync();
+
+        var response = await SendRawAsync(listener.Port, "GET\r\n\r\n");
+        response.Should().StartWith("HTTP/1.1 400");
+
+        using var callback = await http.GetAsync(listener.RedirectUri + "?code=code-4&state=" + Uri.EscapeDataString(State));
+        callback.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await waiting).Code.Should().Be("code-4");
+    }
+
+    [Fact]
+    public async Task Listener_AStalledLocalClient_DoesNotBlockTheRealCallback()
+    {
+        using var listener = new LoopbackOAuthListener(
+            TimeSpan.FromSeconds(10),
+            connectionTimeout: TimeSpan.FromMilliseconds(200));
+        listener.Start();
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+
+        var waiting = listener.WaitForCallbackAsync();
+
+        // Connect and never write: without a per-connection deadline this would hold the flow until it times out.
+        using var stalled = new TcpClient();
+        await stalled.ConnectAsync(IPAddress.Loopback, listener.Port);
+
+        using var callback = await http.GetAsync(listener.RedirectUri + "?code=code-5&state=" + Uri.EscapeDataString(State));
+        callback.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await waiting).Code.Should().Be("code-5");
+    }
+
+    [Fact]
     public async Task Listener_PropagatesCallerCancellation()
     {
         using var listener = new LoopbackOAuthListener(TimeSpan.FromSeconds(10));
@@ -112,5 +173,27 @@ public sealed class LoopbackOAuthListenerTests
         using var listener = new LoopbackOAuthListener();
         var act = () => listener.RedirectUri;
         act.Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>Sends one raw HTTP request on a plain socket and returns whatever the listener wrote back.</summary>
+    private static async Task<string> SendRawAsync(int port, string request)
+    {
+        using var client = new TcpClient();
+        await client.ConnectAsync(IPAddress.Loopback, port);
+        var stream = client.GetStream();
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(request));
+        await stream.FlushAsync();
+
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var response = new MemoryStream();
+        var chunk = new byte[1024];
+        while (true)
+        {
+            var read = await stream.ReadAsync(chunk.AsMemory(), deadline.Token);
+            if (read == 0) break;
+            response.Write(chunk, 0, read);
+        }
+
+        return Encoding.ASCII.GetString(response.ToArray());
     }
 }

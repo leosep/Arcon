@@ -6,26 +6,35 @@ using System.Text;
 namespace Arcon.Sync.OAuth;
 
 /// <summary>
-/// Desktop redirect handler for the OAuth authorization code (docs/04 §3, ADR 0008): a raw <see cref="TcpListener"/>
+/// Desktop redirect handler for the OAuth authorization code (docs/04 §3, ADR 0009): a raw <see cref="TcpListener"/>
 /// bound to 127.0.0.1 only, on an ephemeral port, serving exactly one callback and then stopping. A raw TCP listener is
 /// used instead of <c>HttpListener</c> because HTTP.sys prefixes other than localhost need an administrator URL
 /// reservation, which would break a per-user install. The listener never parses secrets beyond the one code/state pair,
-/// has a hard timeout, and answers other paths (favicon, prefetch) with 404 without ending the flow.
+/// has a hard timeout per request and per connection, and answers other paths (favicon, prefetch) with 404 without
+/// ending the flow.
 /// </summary>
 public sealed class LoopbackOAuthListener : IDisposable
 {
     /// <summary>Requests other than the callback path are ignored; this bounds that loop.</summary>
     private const int MaxIgnoredRequests = 8;
 
+    /// <summary>Upper bound for one request head; a redirect is a few hundred bytes, never 16 KiB.</summary>
     private const int MaxRequestBytes = 16 * 1024;
+
+    /// <summary>A local client that connects and then stalls must not block sign-in for the whole flow timeout.</summary>
+    private static readonly TimeSpan DefaultConnectionTimeout = TimeSpan.FromSeconds(5);
 
     private readonly TcpListener _listener;
     private readonly string _callbackPath;
     private readonly TimeSpan _timeout;
+    private readonly TimeSpan _connectionTimeout;
     private bool _started;
     private int _completed;
 
-    public LoopbackOAuthListener(TimeSpan? timeout = null, string callbackPath = OAuthRedirect.CallbackPath)
+    public LoopbackOAuthListener(
+        TimeSpan? timeout = null,
+        string callbackPath = OAuthRedirect.CallbackPath,
+        TimeSpan? connectionTimeout = null)
     {
         if (string.IsNullOrEmpty(callbackPath) || !callbackPath.StartsWith('/'))
         {
@@ -35,7 +44,9 @@ public sealed class LoopbackOAuthListener : IDisposable
         _listener = new TcpListener(IPAddress.Loopback, 0);
         _callbackPath = callbackPath;
         _timeout = timeout ?? TimeSpan.FromMinutes(5);
+        _connectionTimeout = connectionTimeout ?? DefaultConnectionTimeout;
         if (_timeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(timeout), "The timeout must be positive.");
+        if (_connectionTimeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(connectionTimeout), "The connection timeout must be positive.");
     }
 
     /// <summary>Bound port, available after <see cref="Start"/>.</summary>
@@ -80,28 +91,11 @@ public sealed class LoopbackOAuthListener : IDisposable
             for (var served = 0; served <= MaxIgnoredRequests; served++)
             {
                 using var client = await _listener.AcceptTcpClientAsync(timeoutCts.Token).ConfigureAwait(false);
-                var stream = client.GetStream();
-                var target = await ReadRequestTargetAsync(stream, timeoutCts.Token).ConfigureAwait(false);
-                if (target is null)
+                if (await TryServeAsync(client, timeoutCts).ConfigureAwait(false) is { } result)
                 {
-                    await WriteResponseAsync(stream, 400, "Bad request.", timeoutCts.Token).ConfigureAwait(false);
-                    continue;
+                    Stop();
+                    return result;
                 }
-
-                var queryIndex = target.IndexOf('?', StringComparison.Ordinal);
-                var path = queryIndex < 0 ? target : target[..queryIndex];
-                if (!string.Equals(path, _callbackPath, StringComparison.Ordinal))
-                {
-                    // Browsers ask for /favicon.ico and may prefetch: ignore those without ending the flow.
-                    await WriteResponseAsync(stream, 404, "Not found.", timeoutCts.Token).ConfigureAwait(false);
-                    continue;
-                }
-
-                var result = ParseCallback(queryIndex < 0 ? string.Empty : target[(queryIndex + 1)..]);
-                await WriteResponseAsync(stream, 200, "Sign-in finished. You can close this window and return to Arcón.", timeoutCts.Token)
-                    .ConfigureAwait(false);
-                Stop();
-                return result;
             }
 
             Stop();
@@ -116,6 +110,55 @@ public sealed class LoopbackOAuthListener : IDisposable
         {
             Stop();
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Serves one connection. Returns the callback once <c>/callback</c> was hit; <c>null</c> means "ignore and keep
+    /// waiting". Each connection has its own deadline, so one stalled or hostile local client cannot block the flow.
+    /// </summary>
+    private async Task<OAuthCallbackResult?> TryServeAsync(TcpClient client, CancellationTokenSource flowCts)
+    {
+        try
+        {
+            using var connectionCts = CancellationTokenSource.CreateLinkedTokenSource(flowCts.Token);
+            connectionCts.CancelAfter(_connectionTimeout);
+            var stream = client.GetStream();
+
+            var target = await ReadRequestTargetAsync(stream, connectionCts.Token).ConfigureAwait(false);
+            if (target is null)
+            {
+                await WriteResponseAsync(stream, 400, "Bad request.", connectionCts.Token).ConfigureAwait(false);
+                return null;
+            }
+
+            var queryIndex = target.IndexOf('?', StringComparison.Ordinal);
+            var path = queryIndex < 0 ? target : target[..queryIndex];
+            if (!string.Equals(path, _callbackPath, StringComparison.Ordinal))
+            {
+                // Browsers ask for /favicon.ico and may prefetch: ignore those without ending the flow.
+                await WriteResponseAsync(stream, 404, "Not found.", connectionCts.Token).ConfigureAwait(false);
+                return null;
+            }
+
+            var result = ParseCallback(queryIndex < 0 ? string.Empty : target[(queryIndex + 1)..]);
+            await WriteResponseAsync(stream, 200, "Sign-in finished. You can close this window and return to Arcón.", connectionCts.Token)
+                .ConfigureAwait(false);
+            return result;
+        }
+        catch (OperationCanceledException) when (flowCts.IsCancellationRequested)
+        {
+            throw; // the overall deadline (or the caller) ends the wait
+        }
+        catch (OperationCanceledException)
+        {
+            // One local client connected and never sent a request: drop it and keep waiting.
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
+        {
+            // A browser that closes mid-request is normal; keep waiting for the real callback.
+            return null;
         }
     }
 
@@ -179,7 +222,9 @@ public sealed class LoopbackOAuthListener : IDisposable
 
     private static async Task<string?> ReadRequestTargetAsync(NetworkStream stream, CancellationToken cancellationToken)
     {
-        var buffer = new byte[2048];
+        // The buffer must be as large as the declared bound, or a head between the two sizes throws instead of failing
+        // with a 400 (regression: this used to be a 2 KiB buffer under a 16 KiB limit).
+        var buffer = new byte[MaxRequestBytes];
         var total = 0;
         while (total < MaxRequestBytes)
         {
@@ -197,6 +242,7 @@ public sealed class LoopbackOAuthListener : IDisposable
             return parts[1];
         }
 
+        // More than 16 KiB of request head is not a browser redirect; the caller answers 400 and keeps waiting.
         return null;
     }
 
