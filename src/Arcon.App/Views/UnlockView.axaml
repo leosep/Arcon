@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Arcon.App.ViewModels"
+             xmlns:loc="using:Arcon.App.Localization"
              xmlns:converters="using:Avalonia.Data.Converters"
              x:Class="Arcon.App.Views.UnlockView"
              x:DataType="vm:UnlockViewModel">
@@ -14,22 +15,24 @@
         <TextBlock Text="{Binding Notice}" Classes="muted" IsVisible="{Binding HasNotice}" />
 
         <StackPanel Spacing="4">
-          <TextBlock Text="Master password" Classes="caption" />
+          <TextBlock Text="{loc:Tr Unlock_MasterPassword}" Classes="caption" />
           <TextBox Text="{Binding MasterPassword}" PasswordChar="{Binding MaskChar}"
-                   Watermark="Master password" />
+                   Watermark="{loc:Tr Unlock_MasterPassword}"
+                   AutomationProperties.Name="{loc:Tr Unlock_MasterPassword}" />
         </StackPanel>
 
         <StackPanel Spacing="4" IsVisible="{Binding ShowSecretKeyField}">
-          <TextBlock Text="Secret Key" Classes="caption" />
+          <TextBlock Text="{loc:Tr Unlock_SecretKey}" Classes="caption" />
           <TextBox Text="{Binding SecretKeyText}" FontFamily="Cascadia Mono, Consolas, monospace"
-                   Watermark="A3-XXXXXX-XXXXXX-XXXXX-XXXXX-XXXXX" />
+                   Watermark="A3-XXXXXX-XXXXXX-XXXXX-XXXXX-XXXXX"
+                   AutomationProperties.Name="{loc:Tr Unlock_SecretKey}" />
         </StackPanel>
 
-        <CheckBox Content="Show what I type" IsChecked="{Binding IsRevealed}" />
+        <CheckBox Content="{loc:Tr Unlock_ShowWhatIType}" IsChecked="{Binding IsRevealed}" />
 
         <TextBlock Text="{Binding ErrorMessage}" Classes="danger" IsVisible="{Binding HasError}" />
 
-        <Button Content="Unlock" Classes="primary" HorizontalAlignment="Stretch"
+        <Button Content="{loc:Tr Unlock_Button}" Classes="primary" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Center" IsDefault="True"
                 Command="{Binding UnlockCommand}" IsEnabled="{Binding CanUnlock}" />
 
@@ -39,7 +42,7 @@
 
     <Border Classes="card" IsVisible="{Binding VaultExists, Converter={x:Static converters:BoolConverters.Not}}">
       <TextBlock Classes="muted"
-                 Text="The vault file for this folder could not be found. Restart Arcon or point it at a folder that contains vault.arc." />
+                 Text="{loc:Tr Unlock_MissingVault}" />
     </Border>
   </StackPanel>
 </UserControl>

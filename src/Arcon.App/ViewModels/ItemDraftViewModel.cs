@@ -1,4 +1,5 @@
 using System.Globalization;
+using Arcon.App.Localization;
 using Arcon.Core.Generator;
 using Arcon.Core.Models;
 using Arcon.Core.Totp;
@@ -23,9 +24,13 @@ public sealed class ItemRowViewModel
 }
 
 /// <summary>Editable form state for one item. Passwords only live here while the editor is open.</summary>
-public partial class ItemDraftViewModel : ObservableObject
+public partial class ItemDraftViewModel : LocalizedObservableObject
 {
     private static readonly char[] UrlSeparators = { '\n', '\r' };
+
+    private DateTimeOffset? _modified;
+    private string _totpCodeValue = string.Empty;
+    private bool _totpInvalid;
 
     private ItemDraftViewModel()
     {
@@ -47,8 +52,9 @@ public partial class ItemDraftViewModel : ObservableObject
             Favorite = payload.Favorite,
             Notes = payload.Notes ?? string.Empty,
             IsDeleted = payload.IsDeleted,
-            ModifiedText = payload.Modified.IsZero ? string.Empty : UnixToLocal(payload.Modified.WallMs).ToString("g", CultureInfo.CurrentCulture),
         };
+
+        draft._modified = payload.Modified.IsZero ? null : UnixToLocal(payload.Modified.WallMs);
 
         if (payload.Login is { } login)
         {
@@ -128,9 +134,6 @@ public partial class ItemDraftViewModel : ObservableObject
     private string _notes = string.Empty;
 
     [ObservableProperty]
-    private string _modifiedText = string.Empty;
-
-    [ObservableProperty]
     private int _passwordHistoryCount;
 
     [ObservableProperty]
@@ -144,9 +147,6 @@ public partial class ItemDraftViewModel : ObservableObject
 
     [ObservableProperty]
     private string _totpSecret = string.Empty;
-
-    [ObservableProperty]
-    private string _totpCode = string.Empty;
 
     [ObservableProperty]
     private int _totpSecondsRemaining;
@@ -231,23 +231,45 @@ public partial class ItemDraftViewModel : ObservableObject
 
     public bool HasTotp => !string.IsNullOrWhiteSpace(TotpSecret);
 
+    /// <summary>Empty when there is no TOTP secret; the localized error when the secret cannot be parsed.</summary>
+    public string TotpCode => _totpInvalid ? Loc[LocalizationKeys.Totp_InvalidSecret] : _totpCodeValue;
+
+    public bool HasValidTotp => !_totpInvalid && _totpCodeValue.Length > 0;
+
+    public string TotpSecondsText => Loc.Format(LocalizationKeys.Vault_TotpSeconds, TotpSecondsRemaining);
+
+    public string ModifiedText => _modified?.ToString("g", CultureInfo.CurrentCulture) ?? string.Empty;
+
     public string TypeName => Type switch
     {
-        ItemType.Login => "Login",
-        ItemType.SecureNote => "Secure note",
-        ItemType.Card => "Card",
-        ItemType.Identity => "Identity",
-        ItemType.ApiKey => "API key",
-        _ => "Wi-Fi",
+        ItemType.Login => Loc[LocalizationKeys.ItemType_Login],
+        ItemType.SecureNote => Loc[LocalizationKeys.ItemType_SecureNote],
+        ItemType.Card => Loc[LocalizationKeys.ItemType_Card],
+        ItemType.Identity => Loc[LocalizationKeys.ItemType_Identity],
+        ItemType.ApiKey => Loc[LocalizationKeys.ItemType_ApiKey],
+        _ => Loc[LocalizationKeys.ItemType_Wifi],
     };
 
     public string PasswordStrengthText
     {
         get
         {
+            if (string.IsNullOrEmpty(Password)) return string.Empty;
             var report = PasswordStrength.Evaluate(Password);
-            return string.IsNullOrEmpty(Password) ? string.Empty : $"{report.Label} • {report.EntropyBits:0} bits";
+            return Loc.Format(
+                LocalizationKeys.Vault_StrengthBits,
+                ErrorText.Strength(report.Level),
+                report.EntropyBits);
         }
+    }
+
+    protected override void OnCultureChanged()
+    {
+        OnPropertyChanged(nameof(TypeName));
+        OnPropertyChanged(nameof(PasswordStrengthText));
+        OnPropertyChanged(nameof(TotpCode));
+        OnPropertyChanged(nameof(TotpSecondsText));
+        OnPropertyChanged(nameof(ModifiedText));
     }
 
     partial void OnTypeChanged(ItemType value)
@@ -271,13 +293,18 @@ public partial class ItemDraftViewModel : ObservableObject
         OnPropertyChanged(nameof(HasTotp));
     }
 
+    partial void OnTotpSecondsRemainingChanged(int value)
+    {
+        OnPropertyChanged(nameof(TotpSecondsText));
+    }
+
     public IReadOnlyList<string> Validate()
     {
         var errors = new List<string>();
-        if (string.IsNullOrWhiteSpace(Title)) errors.Add("A title is required.");
+        if (string.IsNullOrWhiteSpace(Title)) errors.Add(Loc[LocalizationKeys.Vault_ErrorTitleRequired]);
         if (Type == ItemType.Card && !string.IsNullOrWhiteSpace(CardNumber) && CardNumber.Count(char.IsAsciiDigit) is < 12 or > 19)
         {
-            errors.Add("Card numbers are usually 12 to 19 digits long.");
+            errors.Add(Loc[LocalizationKeys.Vault_ErrorCardNumber]);
         }
 
         return errors;
@@ -364,8 +391,10 @@ public partial class ItemDraftViewModel : ObservableObject
     {
         if (!HasTotp)
         {
-            TotpCode = string.Empty;
+            _totpCodeValue = string.Empty;
+            _totpInvalid = false;
             TotpSecondsRemaining = 0;
+            NotifyTotp();
             return;
         }
 
@@ -373,14 +402,28 @@ public partial class ItemDraftViewModel : ObservableObject
         {
             var config = TotpConfig.Parse(TotpSecret);
             var now = DateTimeOffset.UtcNow;
-            TotpCode = TotpGenerator.Generate(config, now);
+            _totpCodeValue = TotpGenerator.Generate(config, now);
+            _totpInvalid = false;
             TotpSecondsRemaining = TotpGenerator.SecondsRemaining(config, now);
         }
         catch (FormatException)
         {
-            TotpCode = "invalid secret";
+            _totpCodeValue = string.Empty;
+            _totpInvalid = true;
             TotpSecondsRemaining = 0;
         }
+
+        NotifyTotp();
+    }
+
+    /// <summary>Releases the decrypted fields held by the editor; the instance must not be used afterwards.</summary>
+    public void Dispose() => StopListeningForCultureChanges();
+
+    private void NotifyTotp()
+    {
+        OnPropertyChanged(nameof(TotpCode));
+        OnPropertyChanged(nameof(HasValidTotp));
+        OnPropertyChanged(nameof(TotpSecondsText));
     }
 
     private static DateTimeOffset UnixToLocal(long wallMs) =>

@@ -1,3 +1,4 @@
+using Arcon.App.Localization;
 using Arcon.App.Services;
 using Arcon.Core.Generator;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -6,10 +7,12 @@ using CommunityToolkit.Mvvm.Input;
 namespace Arcon.App.ViewModels;
 
 /// <summary>Password and passphrase generator UI (docs/00 §3.1). CSPRNG only, never <c>Random</c>.</summary>
-public sealed partial class GeneratorViewModel : ObservableObject
+public sealed partial class GeneratorViewModel : LocalizedObservableObject, IDisposable
 {
     private readonly IShell _shell;
     private readonly Action<string>? _apply;
+    private EntropyKind _entropyKind;
+    private double _entropyBits;
 
     public GeneratorViewModel(IShell shell, Action<string>? apply = null)
     {
@@ -17,6 +20,14 @@ public sealed partial class GeneratorViewModel : ObservableObject
         _shell = shell;
         _apply = apply;
         Generate();
+    }
+
+    private enum EntropyKind
+    {
+        None,
+        Bits,
+        Passphrase,
+        NoCharacterClass,
     }
 
     [ObservableProperty]
@@ -89,6 +100,8 @@ public sealed partial class GeneratorViewModel : ObservableObject
 
     partial void OnIncludeNumberChanged(bool value) => Generate();
 
+    protected override void OnCultureChanged() => UpdateEntropyText();
+
     [RelayCommand]
     private void Generate()
     {
@@ -103,7 +116,9 @@ public sealed partial class GeneratorViewModel : ObservableObject
                     string.IsNullOrEmpty(Separator) ? "-" : Separator,
                     CapitalizeWords,
                     IncludeNumber);
-                EntropyText = $"{PassphraseGenerator.EntropyBits(words):0} bits from the EFF large wordlist";
+                _entropyKind = EntropyKind.Passphrase;
+                _entropyBits = PassphraseGenerator.EntropyBits(words);
+                UpdateEntropyText();
                 return;
             }
 
@@ -120,16 +135,20 @@ public sealed partial class GeneratorViewModel : ObservableObject
             if (!options.IsValid)
             {
                 Result = string.Empty;
-                EntropyText = "Select at least one character class.";
+                _entropyKind = EntropyKind.NoCharacterClass;
+                UpdateEntropyText();
                 return;
             }
 
             Result = PasswordGenerator.Generate(_shell.Vault.Crypto, options);
-            EntropyText = $"{PasswordStrength.Evaluate(Result).EntropyBits:0} bits";
+            _entropyKind = EntropyKind.Bits;
+            _entropyBits = PasswordStrength.Evaluate(Result).EntropyBits;
+            UpdateEntropyText();
         }
         catch (ArgumentException ex)
         {
             Result = string.Empty;
+            _entropyKind = EntropyKind.None;
             EntropyText = ex.Message;
         }
     }
@@ -141,7 +160,7 @@ public sealed partial class GeneratorViewModel : ObservableObject
         await _shell.Clipboard
             .CopySensitiveAsync(Result, TimeSpan.FromSeconds(_shell.Settings.Current.ClipboardClearSeconds))
             .ConfigureAwait(true);
-        _shell.SetStatus("Generated secret copied; the clipboard clears itself automatically.");
+        _shell.SetStatus(Loc[LocalizationKeys.Generator_StatusCopied]);
     }
 
     [RelayCommand]
@@ -149,6 +168,26 @@ public sealed partial class GeneratorViewModel : ObservableObject
     {
         if (_apply is null || string.IsNullOrEmpty(Result)) return;
         _apply(Result);
-        _shell.SetStatus("Generated secret inserted into the editor. Save the item to keep it.");
+        _shell.SetStatus(Loc[LocalizationKeys.Generator_StatusApplied]);
+    }
+
+    public void Dispose() => StopListeningForCultureChanges();
+
+    private void UpdateEntropyText()
+    {
+        switch (_entropyKind)
+        {
+            case EntropyKind.Passphrase:
+                EntropyText = Loc.Format(LocalizationKeys.Generator_EntropyPassphrase, _entropyBits);
+                break;
+            case EntropyKind.Bits:
+                EntropyText = Loc.Format(LocalizationKeys.Generator_Entropy, _entropyBits);
+                break;
+            case EntropyKind.NoCharacterClass:
+                EntropyText = Loc[LocalizationKeys.Generator_NoCharClass];
+                break;
+            default:
+                break;
+        }
     }
 }

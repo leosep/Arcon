@@ -1,3 +1,4 @@
+using Arcon.App.Localization;
 using Arcon.App.Services;
 using Arcon.Core;
 using Arcon.Core.Crypto;
@@ -11,10 +12,15 @@ namespace Arcon.App.ViewModels;
 /// First run: create the vault, show the Secret Key exactly once and offer the Emergency Kit
 /// (docs/00 §3.1, §3.4; docs/03 §7).
 /// </summary>
-public sealed partial class SetupViewModel : ObservableObject, IDisposable
+public sealed partial class SetupViewModel : LocalizedObservableObject, IDisposable
 {
     private readonly IShell _shell;
     private SecretKey? _secretKey;
+    private PasswordStrengthLevel _strengthLevel;
+    private double _strengthBits;
+    private int _kdfMemoryMib;
+    private int _kdfIterations;
+    private int _kdfParallelism;
 
     public SetupViewModel(IShell shell)
     {
@@ -53,11 +59,10 @@ public sealed partial class SetupViewModel : ObservableObject, IDisposable
     private string _kdfSummary = string.Empty;
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound by the view.")]
-    public string Title => "Create your vault";
+    public string Title => Loc[LocalizationKeys.Setup_Title];
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound by the view.")]
-    public string Subtitle =>
-        "Arcon encrypts everything on this device. There is no account and no server: your master password never leaves this machine.";
+    public string Subtitle => Loc[LocalizationKeys.Setup_Subtitle];
 
     public bool CanCreate => !IsBusy && !ShowSecretKey;
 
@@ -67,17 +72,14 @@ public sealed partial class SetupViewModel : ObservableObject, IDisposable
 
     public bool ShowCreateForm => !ShowSecretKey;
 
-    public IReadOnlyList<string> Rules { get; } = new[]
-    {
-        "At least 12 characters, ideally a long passphrase of several words.",
-        "Nobody can reset it. Store it and the Secret Key in separate, safe places.",
-        "The Secret Key is generated here and is never uploaded anywhere.",
-    };
+    public IReadOnlyList<string> Rules { get; private set; } = BuildRules();
 
     partial void OnMasterPasswordChanged(string value)
     {
         var report = PasswordStrength.Evaluate(value);
-        StrengthText = string.IsNullOrEmpty(value) ? string.Empty : $"{report.Label} — {report.EntropyBits:0} bits of entropy";
+        _strengthLevel = report.Level;
+        _strengthBits = report.EntropyBits;
+        StrengthText = string.IsNullOrEmpty(value) ? string.Empty : BuildStrengthText();
         OnPropertyChanged(nameof(CanCreate));
         OnPropertyChanged(nameof(HasStrength));
     }
@@ -92,6 +94,21 @@ public sealed partial class SetupViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ShowCreateForm));
     }
 
+    protected override void OnCultureChanged()
+    {
+        // Worded in the previous language: drop it rather than leaving English on a Spanish screen.
+        ErrorMessage = string.Empty;
+
+        Rules = BuildRules();
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(Subtitle));
+        OnPropertyChanged(nameof(Rules));
+        OnPropertyChanged(nameof(StrengthText));
+        OnPropertyChanged(nameof(KdfSummary));
+        if (StrengthText.Length > 0) StrengthText = BuildStrengthText();
+        if (KdfSummary.Length > 0) KdfSummary = BuildKdfSummary();
+    }
+
     [RelayCommand]
     private void SuggestPassphrase()
     {
@@ -103,7 +120,7 @@ public sealed partial class SetupViewModel : ObservableObject, IDisposable
             includeNumber: true);
         ConfirmPassword = MasterPassword;
         _shell.Clipboard.CopySensitiveAsync(MasterPassword, TimeSpan.FromSeconds(_shell.Settings.Current.ClipboardClearSeconds));
-        _shell.SetStatus("Suggested passphrase copied to the clipboard; it will be cleared automatically.");
+        _shell.SetStatus(Loc[LocalizationKeys.Setup_StatusPassphraseCopied]);
     }
 
     [RelayCommand]
@@ -112,10 +129,12 @@ public sealed partial class SetupViewModel : ObservableObject, IDisposable
         if (IsBusy) return;
         ErrorMessage = string.Empty;
 
-        var errors = MasterPasswordPolicy.Validate(MasterPassword).ToList();
+        var errors = MasterPasswordPolicy.ValidateIssues(MasterPassword)
+            .Select(ErrorText.MasterPassword)
+            .ToList();
         if (!string.Equals(MasterPassword, ConfirmPassword, StringComparison.Ordinal))
         {
-            errors.Add("The two master passwords do not match.");
+            errors.Add(Loc[LocalizationKeys.Setup_ErrorPasswordsDoNotMatch]);
         }
 
         if (errors.Count > 0)
@@ -137,9 +156,10 @@ public sealed partial class SetupViewModel : ObservableObject, IDisposable
 
             _secretKey = secretKey;
             VaultId = vaultId;
-            KdfSummary = string.Create(
-                System.Globalization.CultureInfo.InvariantCulture,
-                $"Argon2id · {parameters.MemoryKib / 1024} MiB · {parameters.Iterations} iterations · {parameters.Parallelism} lanes");
+            _kdfMemoryMib = (int)(parameters.MemoryKib / 1024);
+            _kdfIterations = (int)parameters.Iterations;
+            _kdfParallelism = parameters.Parallelism;
+            KdfSummary = BuildKdfSummary();
 
             MasterPassword = string.Empty;
             ConfirmPassword = string.Empty;
@@ -147,21 +167,21 @@ public sealed partial class SetupViewModel : ObservableObject, IDisposable
             if (_secretKey is null)
             {
                 _shell.Navigate(new VaultViewModel(_shell));
-                _shell.SetStatus("Vault created without a Secret Key. You can add one later by changing the master password.");
+                _shell.SetStatus(Loc[LocalizationKeys.Setup_StatusCreatedWithoutKey]);
                 return;
             }
 
             SecretKeyDisplay = _secretKey.ToDisplayString();
             ShowSecretKey = true;
-            _shell.SetStatus("Vault created. Save the Secret Key now — it is shown only once.");
+            _shell.SetStatus(Loc[LocalizationKeys.Setup_StatusCreatedSaveKey]);
         }
         catch (ArconException ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = ErrorText.Describe(ex);
         }
         catch (IOException ex)
         {
-            ErrorMessage = "The vault file could not be written: " + ex.Message;
+            ErrorMessage = Loc.Format(LocalizationKeys.Setup_ErrorVaultWrite, ex.Message);
         }
         finally
         {
@@ -176,19 +196,19 @@ public sealed partial class SetupViewModel : ObservableObject, IDisposable
             VaultId,
             SecretKeyDisplay,
             DateTimeOffset.UtcNow,
-            "Printed from Arcon on this device.");
+            Loc[LocalizationKeys.Setup_KitPlatformNote]);
 
         var saved = await _shell.Dialogs
             .SaveTextFileAsync(
-                "Save the Emergency Kit",
+                Loc[LocalizationKeys.Setup_KitDialogTitle],
                 "arcon-emergency-kit.html",
                 "html",
                 html)
             .ConfigureAwait(true);
 
-        _shell.SetStatus(saved
-            ? "Emergency Kit saved. Print it or store it offline, then delete the file if you printed it."
-            : "Emergency Kit not saved.");
+        _shell.SetStatus(Loc[saved
+            ? LocalizationKeys.Setup_StatusKitSaved
+            : LocalizationKeys.Setup_StatusKitNotSaved]);
     }
 
     [RelayCommand]
@@ -199,11 +219,30 @@ public sealed partial class SetupViewModel : ObservableObject, IDisposable
         _secretKey?.Dispose();
         _secretKey = null;
         _shell.Navigate(new VaultViewModel(_shell));
-        _shell.SetStatus("Vault ready. Add your first item.");
+        _shell.SetStatus(Loc[LocalizationKeys.Setup_StatusReady]);
     }
+
+    private static string[] BuildRules() => new[]
+    {
+        Loc[LocalizationKeys.Setup_RuleLength],
+        Loc[LocalizationKeys.Setup_RuleNoRecovery],
+        Loc[LocalizationKeys.Setup_RuleSecretKeyStaysLocal],
+    };
+
+    private string BuildStrengthText() => Loc.Format(
+        LocalizationKeys.Setup_StrengthText,
+        ErrorText.Strength(_strengthLevel),
+        _strengthBits);
+
+    private string BuildKdfSummary() => Loc.Format(
+        LocalizationKeys.Setup_KdfSummary,
+        _kdfMemoryMib,
+        _kdfIterations,
+        _kdfParallelism);
 
     public void Dispose()
     {
+        StopListeningForCultureChanges();
         _secretKey?.Dispose();
         _secretKey = null;
         MasterPassword = string.Empty;

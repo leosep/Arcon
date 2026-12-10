@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Arcon.App.Localization;
 
 namespace Arcon.App.Services;
 
@@ -49,6 +50,7 @@ public sealed class SettingsStore
             if (settings.AutoLockMinutes < 0) settings.AutoLockMinutes = 1;
             settings.ClipboardClearSeconds = Math.Clamp(settings.ClipboardClearSeconds, 5, 300);
             settings.BackupCount = Math.Clamp(settings.BackupCount, 1, 20);
+            if (!Localizer.IsSupported(settings.Culture)) settings.Culture = null;
             return settings;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)

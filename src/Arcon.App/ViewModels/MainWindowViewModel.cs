@@ -1,4 +1,4 @@
-using System.Globalization;
+using Arcon.App.Localization;
 using Arcon.App.Services;
 using Arcon.Core;
 using Arcon.Core.Abstractions;
@@ -14,7 +14,7 @@ namespace Arcon.App.ViewModels;
 /// Application shell: owns the current screen, the auto-lock timer and the session lifecycle
 /// (docs/00 §3.2). Locking always drops the decrypted document and zeroes the derived keys.
 /// </summary>
-public sealed partial class MainWindowViewModel : ObservableObject, IShell, IDisposable
+public sealed partial class MainWindowViewModel : LocalizedObservableObject, IShell, IDisposable
 {
     private readonly VaultService _vault;
     private readonly SettingsStore _settings;
@@ -65,10 +65,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IShell, IDis
     public string VaultDirectory => _vault.VaultDirectory;
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound by the view.")]
-    public string VersionText =>
-        string.Create(
-            CultureInfo.InvariantCulture,
-            $"Arcon {typeof(MainWindowViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"} — offline, zero-knowledge password manager");
+    public string VersionText => Loc.Format(
+        LocalizationKeys.Main_Version,
+        typeof(MainWindowViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.0");
+
+    protected override void OnCultureChanged() => OnPropertyChanged(nameof(VersionText));
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
@@ -82,12 +83,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IShell, IDis
         }
         catch (ArconException ex)
         {
-            SetStatus(ex.Message);
+            SetStatus(ErrorText.Describe(ex));
             Navigate(new UnlockViewModel(this, new VaultProbe(true, null)));
         }
         catch (IOException ex)
         {
-            SetStatus("Could not read the vault folder: " + ex.Message);
+            SetStatus(Loc.Format(LocalizationKeys.Main_StatusReadFolderError, ex.Message));
             Navigate(new UnlockViewModel(this, new VaultProbe(true, null)));
         }
     }
@@ -103,7 +104,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IShell, IDis
         var header = _vault.Current?.Header;
         _vault.Lock();
         Navigate(new UnlockViewModel(this, new VaultProbe(header is not null, header), notice));
-        SetStatus(notice ?? "Vault locked. Decrypted data and keys were cleared from memory.");
+        SetStatus(notice ?? Loc[LocalizationKeys.Main_StatusLocked]);
     }
 
     public void NoteActivity() => _lastActivity = DateTimeOffset.UtcNow;
@@ -132,13 +133,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IShell, IDis
         var idle = DateTimeOffset.UtcNow - _lastActivity;
         if (idle < TimeSpan.FromMinutes(timeoutMinutes)) return;
 
-        Lock("Vault locked automatically after inactivity.");
+        Lock(Loc[LocalizationKeys.Main_StatusLockedAuto]);
     }
 
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
+        StopListeningForCultureChanges();
         _autoLockTimer.Stop();
         _vault.Dispose();
         (Current as IDisposable)?.Dispose();

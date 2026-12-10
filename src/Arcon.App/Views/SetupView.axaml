@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Arcon.App.ViewModels"
+             xmlns:loc="using:Arcon.App.Localization"
              x:Class="Arcon.App.Views.SetupView"
              x:DataType="vm:SetupViewModel">
   <ScrollViewer>
@@ -13,27 +14,31 @@
       <StackPanel Spacing="12" IsVisible="{Binding ShowCreateForm}">
         <Border Classes="card">
           <StackPanel Spacing="10">
-            <TextBlock Text="Master password" Classes="h3" />
-            <TextBox Text="{Binding MasterPassword}" PasswordChar="●" Watermark="A long passphrase you will remember" />
-            <TextBox Text="{Binding ConfirmPassword}" PasswordChar="●" Watermark="Repeat the master password" />
+            <TextBlock Text="{loc:Tr Setup_MasterPassword}" Classes="h3" />
+            <TextBox Text="{Binding MasterPassword}" PasswordChar="●"
+                     Watermark="{loc:Tr Setup_MasterPasswordWatermark}"
+                     AutomationProperties.Name="{loc:Tr Setup_MasterPassword}" />
+            <TextBox Text="{Binding ConfirmPassword}" PasswordChar="●"
+                     Watermark="{loc:Tr Setup_ConfirmWatermark}"
+                     AutomationProperties.Name="{loc:Tr Setup_ConfirmWatermark}" />
             <TextBlock Text="{Binding StrengthText}" Classes="muted" IsVisible="{Binding HasStrength}" />
 
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Content="Suggest a passphrase" Command="{Binding SuggestPassphraseCommand}" />
-              <Button Content="Create vault" Classes="primary" Command="{Binding CreateCommand}"
+              <Button Content="{loc:Tr Setup_SuggestPassphrase}" Command="{Binding SuggestPassphraseCommand}" />
+              <Button Content="{loc:Tr Setup_CreateVault}" Classes="primary" Command="{Binding CreateCommand}"
                       IsEnabled="{Binding CanCreate}" />
             </StackPanel>
 
-            <CheckBox Content="Also require a Secret Key (recommended: protects against cloud breaches)"
+            <CheckBox Content="{loc:Tr Setup_UseSecretKey}"
                       IsChecked="{Binding UseSecretKey}" />
             <TextBlock Classes="muted"
-                       Text="With a Secret Key, an attacker holding your vault file and even your master password still cannot open it without the key stored on your devices." />
+                       Text="{loc:Tr Setup_SecretKeyExplainer}" />
           </StackPanel>
         </Border>
 
         <Border Classes="card">
           <StackPanel Spacing="8">
-            <TextBlock Text="Before you start" Classes="h3" />
+            <TextBlock Text="{loc:Tr Setup_BeforeYouStart}" Classes="h3" />
             <ItemsControl ItemsSource="{Binding Rules}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -51,9 +56,9 @@
       <StackPanel Spacing="12" IsVisible="{Binding ShowSecretKey}">
         <Border Classes="card">
           <StackPanel Spacing="10">
-            <TextBlock Text="Your Secret Key" Classes="h2" />
+            <TextBlock Text="{loc:Tr Setup_SecretKeyTitle}" Classes="h2" />
             <TextBlock Classes="muted"
-                       Text="This key was generated on this device and is never uploaded. Write it down or print the Emergency Kit now: it is shown only once." />
+                       Text="{loc:Tr Setup_SecretKeyShownOnce}" />
 
             <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14">
               <SelectableTextBlock Text="{Binding SecretKeyDisplay}" Classes="mono" FontSize="18"
@@ -61,16 +66,16 @@
             </Border>
 
             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
-              <TextBlock Grid.Row="0" Grid.Column="0" Text="Vault id" Classes="caption" />
+              <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Tr Setup_VaultId}" Classes="caption" />
               <SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{Binding VaultId}" Classes="mono"
                                    FontSize="12" Margin="12,0,0,0" />
-              <TextBlock Grid.Row="1" Grid.Column="0" Text="Key derivation" Classes="caption" Margin="0,6,0,0" />
+              <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Tr Setup_KeyDerivation}" Classes="caption" Margin="0,6,0,0" />
               <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding KdfSummary}" Classes="muted" Margin="12,6,0,0" />
             </Grid>
 
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Content="Save the Emergency Kit…" Command="{Binding SaveEmergencyKitCommand}" />
-              <Button Content="I saved it — open my vault" Classes="primary"
+              <Button Content="{loc:Tr Setup_SaveKit}" Command="{Binding SaveEmergencyKitCommand}" />
+              <Button Content="{loc:Tr Setup_SavedItOpen}" Classes="primary"
                       Command="{Binding ContinueToVaultCommand}" />
             </StackPanel>
           </StackPanel>

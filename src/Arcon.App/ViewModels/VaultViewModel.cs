@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Arcon.App.Localization;
 using Arcon.App.Services;
 using Arcon.Core;
 using Arcon.Core.Generator;
@@ -26,7 +27,7 @@ public enum VaultListFilter
 /// The unlocked vault: list, search, detail, editor, generator and security summary.
 /// Only titles and usernames are kept in the search index (docs/01 §5); nothing is persisted in plaintext.
 /// </summary>
-public sealed partial class VaultViewModel : ObservableObject, IDisposable
+public sealed partial class VaultViewModel : LocalizedObservableObject, IDisposable
 {
     private readonly IShell _shell;
     private readonly DispatcherTimer _totpTimer;
@@ -115,16 +116,23 @@ public sealed partial class VaultViewModel : ObservableObject, IDisposable
 
     public string FilterTitle => Filter switch
     {
-        VaultListFilter.All => "All items",
-        VaultListFilter.Favorites => "Favorites",
-        VaultListFilter.Logins => "Logins",
-        VaultListFilter.Notes => "Secure notes",
-        VaultListFilter.Cards => "Cards",
-        VaultListFilter.Identities => "Identities",
-        VaultListFilter.ApiKeys => "API keys",
-        VaultListFilter.Wifi => "Wi-Fi",
-        _ => "Trash",
+        VaultListFilter.All => Loc[LocalizationKeys.Vault_FilterAll],
+        VaultListFilter.Favorites => Loc[LocalizationKeys.Vault_FilterFavorites],
+        VaultListFilter.Logins => Loc[LocalizationKeys.Vault_FilterLogins],
+        VaultListFilter.Notes => Loc[LocalizationKeys.Vault_FilterNotes],
+        VaultListFilter.Cards => Loc[LocalizationKeys.Vault_FilterCards],
+        VaultListFilter.Identities => Loc[LocalizationKeys.Vault_FilterIdentities],
+        VaultListFilter.ApiKeys => Loc[LocalizationKeys.Vault_FilterApiKeys],
+        VaultListFilter.Wifi => Loc[LocalizationKeys.Vault_FilterWifi],
+        _ => Loc[LocalizationKeys.Vault_FilterTrash],
     };
+
+    protected override void OnCultureChanged()
+    {
+        OnPropertyChanged(nameof(FilterTitle));
+        if (_disposed) return;
+        Refresh();
+    }
 
     partial void OnSearchTextChanged(string value) => Refresh();
 
@@ -141,6 +149,8 @@ public sealed partial class VaultViewModel : ObservableObject, IDisposable
         IsEditing = false;
         IsPasswordVisible = false;
         IsNew = false;
+
+        Draft?.Dispose();
 
         if (value is null)
         {
@@ -257,15 +267,15 @@ public sealed partial class VaultViewModel : ObservableObject, IDisposable
             IsNew = false;
             IsPasswordVisible = false;
             Refresh(savedId);
-            ShowToast("Saved.");
+            ShowToast(Loc[LocalizationKeys.Vault_StatusSaved]);
         }
         catch (ArconException ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = ErrorText.Describe(ex);
         }
         catch (IOException ex)
         {
-            ErrorMessage = "The vault could not be written: " + ex.Message;
+            ErrorMessage = Loc.Format(LocalizationKeys.Vault_ErrorWrite, ex.Message);
         }
     }
 
@@ -281,11 +291,11 @@ public sealed partial class VaultViewModel : ObservableObject, IDisposable
             Draft = null;
             IsEditing = false;
             Refresh();
-            ShowToast("Moved to trash. Items are kept for 30 days and stay as tombstones for sync.");
+            ShowToast(Loc[LocalizationKeys.Vault_StatusMovedToTrash]);
         }
         catch (ArconException ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = ErrorText.Describe(ex);
         }
     }
 
@@ -299,11 +309,11 @@ public sealed partial class VaultViewModel : ObservableObject, IDisposable
             _shell.Vault.RestoreItem(Draft.Id);
             await _shell.SaveAsync().ConfigureAwait(true);
             Refresh(Draft.Id);
-            ShowToast("Item restored.");
+            ShowToast(Loc[LocalizationKeys.Vault_StatusRestored]);
         }
         catch (ArconException ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = ErrorText.Describe(ex);
         }
     }
 
@@ -338,14 +348,14 @@ public sealed partial class VaultViewModel : ObservableObject, IDisposable
 
         if (string.IsNullOrEmpty(secret))
         {
-            ShowToast("Nothing to copy for this item.");
+            ShowToast(Loc[LocalizationKeys.Vault_StatusNothingToCopy]);
             return;
         }
 
         await _shell.Clipboard
             .CopySensitiveAsync(secret, TimeSpan.FromSeconds(_shell.Settings.Current.ClipboardClearSeconds))
             .ConfigureAwait(true);
-        ShowToast($"Copied. The clipboard clears in {_shell.Settings.Current.ClipboardClearSeconds} seconds.");
+        ShowToast(Loc.Format(LocalizationKeys.Vault_StatusCopied, _shell.Settings.Current.ClipboardClearSeconds));
     }
 
     [RelayCommand]
@@ -355,7 +365,7 @@ public sealed partial class VaultViewModel : ObservableObject, IDisposable
         await _shell.Clipboard
             .CopySensitiveAsync(Draft.Username, TimeSpan.FromSeconds(_shell.Settings.Current.ClipboardClearSeconds))
             .ConfigureAwait(true);
-        ShowToast("Username copied.");
+        ShowToast(Loc[LocalizationKeys.Vault_StatusUsernameCopied]);
     }
 
     [RelayCommand]
@@ -364,17 +374,17 @@ public sealed partial class VaultViewModel : ObservableObject, IDisposable
         var url = Draft?.Url.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
         if (string.IsNullOrEmpty(url)) return;
         await _shell.Clipboard.CopyAsync(url).ConfigureAwait(true);
-        ShowToast("URL copied.");
+        ShowToast(Loc[LocalizationKeys.Vault_StatusUrlCopied]);
     }
 
     [RelayCommand]
     private async Task CopyTotpAsync()
     {
-        if (string.IsNullOrEmpty(Draft?.TotpCode) || Draft.TotpCode == "invalid secret") return;
+        if (Draft?.HasValidTotp != true) return;
         await _shell.Clipboard
             .CopySensitiveAsync(Draft.TotpCode, TimeSpan.FromSeconds(_shell.Settings.Current.ClipboardClearSeconds))
             .ConfigureAwait(true);
-        ShowToast("One-time code copied.");
+        ShowToast(Loc[LocalizationKeys.Vault_StatusTotpCopied]);
     }
 
     [RelayCommand]
@@ -452,7 +462,9 @@ public sealed partial class VaultViewModel : ObservableObject, IDisposable
 
         TotalCount = document.Items.Count(i => !i.IsDeleted);
         TrashCount = document.Items.Count(i => i.IsDeleted);
-        ListSummary = rows.Count == 1 ? "1 item" : $"{rows.Count} items";
+        ListSummary = rows.Count == 1
+            ? Loc[LocalizationKeys.Vault_ItemCountOne]
+            : Loc.Format(LocalizationKeys.Vault_ItemCountMany, rows.Count);
         OnPropertyChanged(nameof(ShowEmptyState));
 
         UpdateSecuritySummary(document);
@@ -474,18 +486,18 @@ public sealed partial class VaultViewModel : ObservableObject, IDisposable
         var subtitle = payload.Type switch
         {
             ItemType.Login => string.IsNullOrWhiteSpace(payload.Login?.Username) ? payload.Login?.Urls.FirstOrDefault() ?? string.Empty : payload.Login!.Username,
-            ItemType.SecureNote => "Secure note",
-            ItemType.Card => payload.Card is null ? "Card" : Last4(payload.Card.Number),
+            ItemType.SecureNote => Loc[LocalizationKeys.ItemType_SecureNote],
+            ItemType.Card => payload.Card is null ? Loc[LocalizationKeys.ItemType_Card] : Last4(payload.Card.Number),
             ItemType.Identity => string.Join(' ', new[] { payload.Identity?.FirstName, payload.Identity?.LastName }
                 .Where(s => !string.IsNullOrWhiteSpace(s))),
-            ItemType.ApiKey => payload.ApiKey?.KeyName ?? "API key",
-            _ => payload.Wifi?.Ssid ?? "Wi-Fi",
+            ItemType.ApiKey => payload.ApiKey?.KeyName ?? Loc[LocalizationKeys.ItemType_ApiKey],
+            _ => payload.Wifi?.Ssid ?? Loc[LocalizationKeys.ItemType_Wifi],
         };
 
         return new ItemRowViewModel
         {
             Id = payload.Id,
-            Title = string.IsNullOrWhiteSpace(payload.Title) ? "(untitled)" : payload.Title,
+            Title = string.IsNullOrWhiteSpace(payload.Title) ? Loc[LocalizationKeys.Vault_Untitled] : payload.Title,
             Subtitle = subtitle ?? string.Empty,
             Glyph = payload.Type switch
             {
@@ -518,11 +530,11 @@ public sealed partial class VaultViewModel : ObservableObject, IDisposable
             .Count(g => g.Count() > 1);
 
         var notes = new List<string>();
-        if (WeakCount > 0) notes.Add($"{WeakCount} weak");
-        if (ReusedCount > 0) notes.Add($"{ReusedCount} reused");
+        if (WeakCount > 0) notes.Add(Loc.Format(LocalizationKeys.Vault_SecurityWeak, WeakCount));
+        if (ReusedCount > 0) notes.Add(Loc.Format(LocalizationKeys.Vault_SecurityReused, ReusedCount));
         SecuritySummary = notes.Count == 0
-            ? "No weak or reused passwords found."
-            : string.Join(" · ", notes) + " password(s) need attention.";
+            ? Loc[LocalizationKeys.Vault_SecurityClean]
+            : Loc.Format(LocalizationKeys.Vault_SecurityNeedsAttention, string.Join(" · ", notes));
     }
 
     private void OnTotpTick(object? sender, EventArgs e)
@@ -543,7 +555,10 @@ public sealed partial class VaultViewModel : ObservableObject, IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        StopListeningForCultureChanges();
         _totpTimer.Stop();
+        Generator.Dispose();
+        Draft?.Dispose();
         Draft = null;
     }
 }

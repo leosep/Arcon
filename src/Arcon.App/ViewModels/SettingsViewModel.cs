@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Arcon.App.Localization;
 using Arcon.App.Services;
 using Arcon.Core;
 using Arcon.Core.Crypto;
@@ -9,11 +10,40 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Arcon.App.ViewModels;
 
-/// <summary>Settings, master password change, backups and the Emergency Kit (docs/00 §3.2–3.4).</summary>
-public sealed partial class SettingsViewModel : ObservableObject
+/// <summary>
+/// One entry of the language selector. <c>System</c> follows the OS UI language, so its label is translated;
+/// English and Español always stay in their own language.
+/// </summary>
+public sealed class LanguageOption : ObservableObject
 {
+    private readonly string? _name;
+
+    public LanguageOption(string code, string? name = null)
+    {
+        Code = code;
+        _name = name;
+    }
+
+    /// <summary><c>system</c> or a two-letter culture code.</summary>
+    public string Code { get; }
+
+    public string DisplayName => _name ?? Localizer.Instance[LocalizationKeys.Settings_LanguageSystem];
+
+    /// <summary>Re-reads a translated label after the language changed; the item itself stays selected.</summary>
+    internal void RefreshDisplayName() => OnPropertyChanged(nameof(DisplayName));
+}
+
+/// <summary>Settings, master password change, backups and the Emergency Kit (docs/00 §3.2–3.4).</summary>
+public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisposable
+{
+    private const string SystemCultureCode = "system";
+
+    private static readonly string[] ImportExtensions = { "json", "csv" };
+
     private readonly IShell _shell;
     private readonly VaultViewModel _vault;
+    private PasswordStrengthLevel? _newPasswordLevel;
+    private readonly LanguageOption[] _languages = BuildLanguages();
 
     public SettingsViewModel(IShell shell, VaultViewModel vault)
     {
@@ -27,13 +57,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             Backups.Add(Path.GetFileName(backup));
         }
 
-        BackupCountText = Backups.Count == 0
-            ? "No rotating backups yet. One is created on every save."
-            : $"{Backups.Count} encrypted backup(s) in the vault folder.";
-
         VaultId = shell.Vault.VaultIdHex ?? string.Empty;
         RequiresSecretKey = shell.Vault.RequiresSecretKey;
-        SecuritySummary = vault.SecuritySummary;
     }
 
     public ObservableCollection<string> Backups { get; } = new();
@@ -44,9 +69,46 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool RequiresSecretKey { get; }
 
-    public string SecuritySummary { get; }
+    public string SecuritySummary => _vault.SecuritySummary;
 
-    public string BackupCountText { get; }
+    public string BackupCountText => Backups.Count == 0
+        ? Loc[LocalizationKeys.Settings_BackupsNone]
+        : Loc.Format(LocalizationKeys.Settings_BackupsCount, Backups.Count);
+
+    /// <summary>
+    /// The selector's items are created once and kept for the lifetime of the screen: rebuilding them would drop the
+    /// user's selection every time the language changes.
+    /// </summary>
+    public IReadOnlyList<LanguageOption> Languages => _languages;
+
+    /// <summary>Applies the choice immediately, then persists it; <c>null</c> in settings means "follow the OS".</summary>
+    public LanguageOption SelectedLanguage
+    {
+        get
+        {
+            var code = _shell.Settings.Current.Culture ?? SystemCultureCode;
+            return Languages.FirstOrDefault(option => string.Equals(option.Code, code, StringComparison.Ordinal))
+                ?? Languages[0];
+        }
+
+        set
+        {
+            if (value is null) return;
+
+            var current = _shell.Settings.Current.Culture ?? SystemCultureCode;
+            if (string.Equals(value.Code, current, StringComparison.Ordinal)) return;
+
+            _shell.Settings.Current.Culture = value.Code == SystemCultureCode ? null : value.Code;
+            _shell.Settings.Save();
+
+            Localizer.Instance.SetCulture(value.Code == SystemCultureCode
+                ? Localizer.DetectDefaultCulture()
+                : value.Code);
+
+            SuccessMessage = Loc[LocalizationKeys.Settings_LanguageChanged];
+            _shell.SetStatus(SuccessMessage);
+        }
+    }
 
     public bool HasError => ErrorMessage.Length > 0;
 
@@ -120,7 +182,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     partial void OnNewPasswordChanged(string value)
     {
         var report = PasswordStrength.Evaluate(value);
-        NewPasswordStrength = string.IsNullOrEmpty(value) ? string.Empty : report.Label;
+        _newPasswordLevel = string.IsNullOrEmpty(value) ? null : report.Level;
+        UpdateNewPasswordStrength();
     }
 
     partial void OnNewPasswordStrengthChanged(string value) => OnPropertyChanged(nameof(HasNewPasswordStrength));
@@ -131,6 +194,20 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     partial void OnWarningMessageChanged(string value) => OnPropertyChanged(nameof(HasWarning));
 
+    protected override void OnCultureChanged()
+    {
+        UpdateNewPasswordStrength();
+        foreach (var option in _languages) option.RefreshDisplayName();
+
+        // Messages and errors were worded in the previous language; drop them instead of leaving them behind.
+        ErrorMessage = string.Empty;
+        SuccessMessage = string.Empty;
+        WarningMessage = string.Empty;
+
+        OnPropertyChanged(nameof(SecuritySummary));
+        OnPropertyChanged(nameof(BackupCountText));
+    }
+
     [RelayCommand]
     private async Task ChangeMasterPasswordAsync()
     {
@@ -138,15 +215,17 @@ public sealed partial class SettingsViewModel : ObservableObject
         ErrorMessage = string.Empty;
         SuccessMessage = string.Empty;
 
-        var errors = MasterPasswordPolicy.Validate(NewPassword).ToList();
+        var errors = MasterPasswordPolicy.ValidateIssues(NewPassword)
+            .Select(ErrorText.MasterPassword)
+            .ToList();
         if (!string.Equals(NewPassword, ConfirmPassword, StringComparison.Ordinal))
         {
-            errors.Add("The two new passwords do not match.");
+            errors.Add(Loc[LocalizationKeys.Settings_ErrorNoMatch]);
         }
 
         if (RequiresSecretKey && string.IsNullOrWhiteSpace(CurrentSecretKey))
         {
-            errors.Add("Enter the current Secret Key to authorise this change.");
+            errors.Add(Loc[LocalizationKeys.Settings_ErrorNeedCurrentSecretKey]);
         }
 
         if (errors.Count > 0)
@@ -173,23 +252,23 @@ public sealed partial class SettingsViewModel : ObservableObject
             CurrentSecretKey = string.Empty;
             NewPassword = string.Empty;
             ConfirmPassword = string.Empty;
-            SuccessMessage = KeepSecretKey
-                ? "Master password changed. The vault key was re-wrapped; items were not re-encrypted."
-                : "Master password changed and the Secret Key was removed. Only the master password now protects the vault.";
+            SuccessMessage = Loc[KeepSecretKey
+                ? LocalizationKeys.Settings_SuccessChanged
+                : LocalizationKeys.Settings_SuccessChangedNoKey];
             _vault.Refresh();
-            _shell.SetStatus("Master password changed.");
+            _shell.SetStatus(Loc[LocalizationKeys.Settings_StatusChanged]);
         }
         catch (AuthenticationFailedException)
         {
-            ErrorMessage = "The current master password or Secret Key is incorrect.";
+            ErrorMessage = Loc[LocalizationKeys.Settings_ErrorWrongCurrent];
         }
         catch (ArconException ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = ErrorText.Describe(ex);
         }
         catch (IOException ex)
         {
-            ErrorMessage = "The vault could not be written: " + ex.Message;
+            ErrorMessage = Loc.Format(LocalizationKeys.Settings_ErrorWrite, ex.Message);
         }
         finally
         {
@@ -210,7 +289,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             }
             catch (FormatException)
             {
-                ErrorMessage = "Enter the full Secret Key of this vault to regenerate the kit.";
+                ErrorMessage = Loc[LocalizationKeys.Settings_ErrorKitKey];
                 return;
             }
         }
@@ -219,16 +298,20 @@ public sealed partial class SettingsViewModel : ObservableObject
             VaultId,
             keyText,
             DateTimeOffset.UtcNow,
-            "Regenerated from Arcon settings.");
+            Loc[LocalizationKeys.Settings_KitPlatformNote]);
 
         var saved = await _shell.Dialogs
-            .SaveTextFileAsync("Save the Emergency Kit", "arcon-emergency-kit.html", "html", html)
+            .SaveTextFileAsync(
+                Loc[LocalizationKeys.Settings_KitDialogTitle],
+                "arcon-emergency-kit.html",
+                "html",
+                html)
             .ConfigureAwait(true);
 
         if (saved)
         {
             KitSecretKey = string.Empty;
-            _shell.SetStatus("Emergency Kit saved. Keep it offline.");
+            _shell.SetStatus(Loc[LocalizationKeys.Settings_StatusKitSaved]);
         }
     }
 
@@ -240,7 +323,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         WarningMessage = string.Empty;
 
         var picked = await _shell.Dialogs
-            .OpenTextFileAsync("Import passwords", ImportExtensions)
+            .OpenTextFileAsync(Loc[LocalizationKeys.Settings_ImportDialogTitle], ImportExtensions)
             .ConfigureAwait(true);
         if (picked is null) return;
 
@@ -269,16 +352,16 @@ public sealed partial class SettingsViewModel : ObservableObject
             await _shell.SaveAsync().ConfigureAwait(true);
             _vault.Refresh();
 
-            var summary = $"Imported {result.Items.Count} item(s) from {fileName}.";
-            if (result.Skipped > 0) summary += $" Skipped {result.Skipped} row(s).";
-            SuccessMessage = summary + " Delete the plaintext import file now: it is not protected by Arcon.";
+            var summary = Loc.Format(LocalizationKeys.Settings_ImportSummary, result.Items.Count, fileName);
+            if (result.Skipped > 0) summary += Loc.Format(LocalizationKeys.Settings_ImportSkipped, result.Skipped);
+            SuccessMessage = summary + Loc[LocalizationKeys.Settings_ImportDeleteFile];
             if (result.Warnings.Count > 0)
             {
                 WarningMessage = string.Join(Environment.NewLine, result.Warnings);
                 if (result.SuppressedWarnings > 0)
                 {
                     WarningMessage += Environment.NewLine +
-                        $"…and {result.SuppressedWarnings} more warning(s).";
+                        Loc.Format(LocalizationKeys.Settings_ImportMoreWarnings, result.SuppressedWarnings);
                 }
             }
 
@@ -290,7 +373,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         catch (IOException ex)
         {
-            ErrorMessage = "The import file could not be read: " + ex.Message;
+            ErrorMessage = Loc.Format(LocalizationKeys.Settings_ErrorImportRead, ex.Message);
         }
     }
 
@@ -303,34 +386,51 @@ public sealed partial class SettingsViewModel : ObservableObject
             var bytes = await File.ReadAllBytesAsync(_shell.Vault.VaultFilePath).ConfigureAwait(true);
             var name = $"arcon-backup-{(VaultId.Length >= 8 ? VaultId[..8] : VaultId)}-{DateTime.UtcNow:yyyyMMdd}.arc";
             var saved = await _shell.Dialogs
-                .SaveBytesFileAsync("Save an encrypted vault copy", name, "arc", bytes)
+                .SaveBytesFileAsync(
+                    Loc[LocalizationKeys.Settings_ExportDialogTitle],
+                    name,
+                    "arc",
+                    bytes)
                 .ConfigureAwait(true);
 
-            _shell.SetStatus(saved
-                ? "Encrypted copy saved. It is only openable with this vault's master password and Secret Key."
-                : "Export cancelled.");
+            _shell.SetStatus(Loc[saved
+                ? LocalizationKeys.Settings_StatusExportSaved
+                : LocalizationKeys.Settings_StatusExportCancelled]);
         }
         catch (IOException ex)
         {
-            ErrorMessage = "The vault file could not be read: " + ex.Message;
+            ErrorMessage = Loc.Format(LocalizationKeys.Settings_ErrorRead, ex.Message);
         }
-    }
-
-    private static readonly string[] ImportExtensions = { "json", "csv" };
-
-    private static bool LooksLikeJson(string content)
-    {
-        var trimmed = content.AsSpan().TrimStart();
-        return trimmed.Length > 0 && trimmed[0] == '{';
     }
 
     [RelayCommand]
     private void Back()
     {
         _shell.NoteActivity();
-        _shell.Navigate(_vault);
+
+        // Returning to the same instance would show text cached before the language switch (and the shell disposed it
+        // when this screen opened). A new view model rebuilds the list in the active language from the unlocked document.
+        _shell.Navigate(new VaultViewModel(_shell));
     }
 
     [RelayCommand]
     private void LockVault() => _shell.Lock();
+
+    public void Dispose() => StopListeningForCultureChanges();
+
+    private void UpdateNewPasswordStrength() =>
+        NewPasswordStrength = _newPasswordLevel is { } level ? ErrorText.Strength(level) : string.Empty;
+
+    private static LanguageOption[] BuildLanguages() => new[]
+    {
+        new LanguageOption(SystemCultureCode),
+        new LanguageOption(Localizer.English, "English"),
+        new LanguageOption(Localizer.Spanish, "Español"),
+    };
+
+    private static bool LooksLikeJson(string content)
+    {
+        var trimmed = content.AsSpan().TrimStart();
+        return trimmed.Length > 0 && trimmed[0] == '{';
+    }
 }

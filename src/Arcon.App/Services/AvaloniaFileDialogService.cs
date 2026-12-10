@@ -1,3 +1,4 @@
+using Arcon.App.Localization;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 
@@ -64,7 +65,7 @@ public sealed class AvaloniaFileDialogService : IFileDialogService
             AllowMultiple = false,
             FileTypeFilter = new[]
             {
-                new FilePickerFileType("Supported files")
+                new FilePickerFileType(Localizer.Instance[LocalizationKeys.Common_SupportedFiles])
                 {
                     Patterns = extensions.Select(e => "*." + e).ToArray(),
                 },

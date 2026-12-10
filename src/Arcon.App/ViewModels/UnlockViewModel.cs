@@ -1,3 +1,4 @@
+using Arcon.App.Localization;
 using Arcon.Core;
 using Arcon.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -6,12 +7,16 @@ using CommunityToolkit.Mvvm.Input;
 namespace Arcon.App.ViewModels;
 
 /// <summary>Unlock screen: master password plus, when enabled, the device-held Secret Key.</summary>
-public sealed partial class UnlockViewModel : ObservableObject, IDisposable
+public sealed partial class UnlockViewModel : LocalizedObservableObject, IDisposable
 {
     private const int MaxDelaySeconds = 5;
 
     private readonly IShell _shell;
     private int _failedAttempts;
+    private readonly string _vaultIdPrefix = string.Empty;
+    private readonly uint _vaultEpoch;
+    private readonly uint _vaultMemoryMib;
+    private readonly bool _hasHeader;
 
     public UnlockViewModel(IShell shell, VaultProbe probe, string? notice = null)
     {
@@ -21,22 +26,26 @@ public sealed partial class UnlockViewModel : ObservableObject, IDisposable
         VaultExists = probe.Exists;
         ShowSecretKeyField = probe.Header?.SecretKeyEnabled ?? true;
         Notice = notice ?? string.Empty;
-        VaultHint = probe.Header is null
-            ? string.Empty
-            : $"Vault {probe.Header.VaultIdHex[..8]}… · epoch {probe.Header.Epoch} · {probe.Header.Kdf.MemoryKib / 1024} MiB Argon2id";
+        _hasHeader = probe.Header is not null;
+        if (probe.Header is { } header)
+        {
+            _vaultIdPrefix = header.VaultIdHex[..8];
+            _vaultEpoch = header.Epoch;
+            _vaultMemoryMib = header.Kdf.MemoryKib / 1024;
+        }
     }
 
     public bool VaultExists { get; }
 
     public bool ShowSecretKeyField { get; }
 
-    public string Title => VaultExists ? "Unlock Arcon" : "No vault found";
+    public string Title => Loc[VaultExists ? LocalizationKeys.Unlock_Title : LocalizationKeys.Unlock_TitleNoVault];
 
-    public string Subtitle => VaultExists
-        ? "Enter your master password. Everything is decrypted locally."
-        : "There is no vault file in this folder yet.";
+    public string Subtitle => Loc[VaultExists ? LocalizationKeys.Unlock_Subtitle : LocalizationKeys.Unlock_SubtitleNoVault];
 
-    public string VaultHint { get; }
+    public string VaultHint => _hasHeader
+        ? Loc.Format(LocalizationKeys.Unlock_VaultHint, _vaultIdPrefix, _vaultEpoch, _vaultMemoryMib)
+        : string.Empty;
 
     [ObservableProperty]
     private string _masterPassword = string.Empty;
@@ -72,6 +81,16 @@ public sealed partial class UnlockViewModel : ObservableObject, IDisposable
 
     partial void OnNoticeChanged(string value) => OnPropertyChanged(nameof(HasNotice));
 
+    protected override void OnCultureChanged()
+    {
+        // An error raised in the previous language would sit on screen untranslated.
+        ErrorMessage = string.Empty;
+
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(Subtitle));
+        OnPropertyChanged(nameof(VaultHint));
+    }
+
     [RelayCommand]
     public async Task UnlockAsync()
     {
@@ -83,13 +102,13 @@ public sealed partial class UnlockViewModel : ObservableObject, IDisposable
         {
             if (string.IsNullOrEmpty(MasterPassword))
             {
-                ErrorMessage = "Enter your master password.";
+                ErrorMessage = Loc[LocalizationKeys.Unlock_ErrorEmptyPassword];
                 return;
             }
 
             if (ShowSecretKeyField && string.IsNullOrWhiteSpace(SecretKeyText))
             {
-                ErrorMessage = "This vault needs its Secret Key as well as the master password.";
+                ErrorMessage = Loc[LocalizationKeys.Unlock_ErrorNeedSecretKey];
                 return;
             }
 
@@ -99,23 +118,19 @@ public sealed partial class UnlockViewModel : ObservableObject, IDisposable
             SecretKeyText = string.Empty;
             _failedAttempts = 0;
             _shell.Navigate(new VaultViewModel(_shell));
-            _shell.SetStatus("Vault unlocked.");
+            _shell.SetStatus(Loc[LocalizationKeys.Unlock_StatusUnlocked]);
         }
         catch (AuthenticationFailedException)
         {
-            await RegisterFailureAsync("The master password or Secret Key is incorrect.").ConfigureAwait(true);
-        }
-        catch (RollbackDetectedException ex)
-        {
-            ErrorMessage = ex.Message;
+            await RegisterFailureAsync(Loc[LocalizationKeys.Unlock_ErrorWrongCredentials]).ConfigureAwait(true);
         }
         catch (ArconException ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = ErrorText.Describe(ex);
         }
         catch (IOException ex)
         {
-            ErrorMessage = "The vault file could not be read: " + ex.Message;
+            ErrorMessage = Loc.Format(LocalizationKeys.Unlock_ErrorVaultRead, ex.Message);
         }
         finally
         {
@@ -128,13 +143,14 @@ public sealed partial class UnlockViewModel : ObservableObject, IDisposable
         _failedAttempts++;
         var delay = Math.Min(_failedAttempts, MaxDelaySeconds);
         ErrorMessage = delay > 1
-            ? $"{message} Waiting {delay} seconds before the next attempt."
+            ? Loc.Format(LocalizationKeys.Unlock_ErrorWrongWithDelay, message, delay)
             : message;
         await Task.Delay(TimeSpan.FromSeconds(delay)).ConfigureAwait(true);
     }
 
     public void Dispose()
     {
+        StopListeningForCultureChanges();
         MasterPassword = string.Empty;
         SecretKeyText = string.Empty;
     }

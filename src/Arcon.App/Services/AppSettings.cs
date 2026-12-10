@@ -14,4 +14,9 @@ public sealed class AppSettings
     public bool RequireSecretKey { get; set; } = true;
 
     public int BackupCount { get; set; } = 5;
+
+    /// <summary>
+    /// UI language: <c>en</c>, <c>es</c>, or <c>null</c> to follow the operating system. Not a secret.
+    /// </summary>
+    public string? Culture { get; set; }
 }

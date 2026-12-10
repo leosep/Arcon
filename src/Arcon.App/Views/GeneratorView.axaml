@@ -1,14 +1,15 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Arcon.App.ViewModels"
+             xmlns:loc="using:Arcon.App.Localization"
              xmlns:converters="using:Avalonia.Data.Converters"
              x:Class="Arcon.App.Views.GeneratorView"
              x:DataType="vm:GeneratorViewModel">
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel Spacing="10">
-      <TextBlock Text="Generator" Classes="h2" />
+      <TextBlock Text="{loc:Tr Generator_Title}" Classes="h2" />
       <TextBlock Classes="muted"
-                 Text="Generated locally with the OS CSPRNG. Nothing is derived from time or a counter." />
+                 Text="{loc:Tr Generator_Hint}" />
 
       <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="12">
         <SelectableTextBlock Text="{Binding Result}" Classes="mono" FontSize="15" TextWrapping="Wrap"
@@ -16,40 +17,43 @@
       </Border>
 
       <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Content="Regenerate" Command="{Binding GenerateCommand}" />
-        <Button Content="Copy" Command="{Binding CopyCommand}" />
-        <Button Content="Use in item" Command="{Binding ApplyCommand}" IsVisible="{Binding CanApply}" />
+        <Button Content="{loc:Tr Generator_Regenerate}" Command="{Binding GenerateCommand}" />
+        <Button Content="{loc:Tr Common_Copy}" Command="{Binding CopyCommand}" />
+        <Button Content="{loc:Tr Generator_UseInItem}" Command="{Binding ApplyCommand}" IsVisible="{Binding CanApply}" />
       </StackPanel>
 
-      <CheckBox Content="Passphrase (EFF large wordlist)" IsChecked="{Binding IsPassphrase}" />
+      <CheckBox Content="{loc:Tr Generator_Passphrase}" IsChecked="{Binding IsPassphrase}" />
 
       <StackPanel Spacing="8" IsVisible="{Binding IsPassphrase}">
         <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Grid.Column="0" Text="Words" Classes="caption" />
+          <TextBlock Grid.Column="0" Text="{loc:Tr Generator_Words}" Classes="caption" />
           <TextBlock Grid.Column="1" Text="{Binding WordCount, StringFormat='{}{0:0}'}" Classes="caption" />
         </Grid>
         <Slider Minimum="3" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True"
-                Value="{Binding WordCount}" />
+                Value="{Binding WordCount}"
+                AutomationProperties.Name="{loc:Tr Generator_Words}" />
         <StackPanel Orientation="Horizontal" Spacing="10">
-          <TextBox Text="{Binding Separator}" Width="80" Watermark="-" />
-          <CheckBox Content="Capitalize" IsChecked="{Binding CapitalizeWords}" />
-          <CheckBox Content="Add a number" IsChecked="{Binding IncludeNumber}" />
+          <TextBox Text="{Binding Separator}" Width="80" Watermark="-"
+                   AutomationProperties.Name="{loc:Tr Generator_Passphrase}" />
+          <CheckBox Content="{loc:Tr Generator_Capitalize}" IsChecked="{Binding CapitalizeWords}" />
+          <CheckBox Content="{loc:Tr Generator_AddNumber}" IsChecked="{Binding IncludeNumber}" />
         </StackPanel>
       </StackPanel>
 
       <StackPanel Spacing="8" IsVisible="{Binding IsPassphrase, Converter={x:Static converters:BoolConverters.Not}}">
         <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Grid.Column="0" Text="Length" Classes="caption" />
+          <TextBlock Grid.Column="0" Text="{loc:Tr Generator_Length}" Classes="caption" />
           <TextBlock Grid.Column="1" Text="{Binding Length, StringFormat='{}{0:0}'}" Classes="caption" />
         </Grid>
         <Slider Minimum="8" Maximum="64" TickFrequency="1" IsSnapToTickEnabled="True"
-                Value="{Binding Length}" />
+                Value="{Binding Length}"
+                AutomationProperties.Name="{loc:Tr Generator_Length}" />
         <WrapPanel>
           <CheckBox Content="A–Z" IsChecked="{Binding UseUppercase}" Margin="0,0,12,0" />
           <CheckBox Content="a–z" IsChecked="{Binding UseLowercase}" Margin="0,0,12,0" />
           <CheckBox Content="0–9" IsChecked="{Binding UseDigits}" Margin="0,0,12,0" />
-          <CheckBox Content="Symbols" IsChecked="{Binding UseSymbols}" Margin="0,0,12,0" />
-          <CheckBox Content="Avoid look-alikes" IsChecked="{Binding AvoidAmbiguous}" />
+          <CheckBox Content="{loc:Tr Generator_Symbols}" IsChecked="{Binding UseSymbols}" Margin="0,0,12,0" />
+          <CheckBox Content="{loc:Tr Generator_AvoidLookalikes}" IsChecked="{Binding AvoidAmbiguous}" />
         </WrapPanel>
       </StackPanel>
 

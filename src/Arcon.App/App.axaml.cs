@@ -1,3 +1,4 @@
+using Arcon.App.Localization;
 using Arcon.App.Services;
 using Arcon.App.ViewModels;
 using Arcon.App.Views;
@@ -27,6 +28,9 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // A usable default before the first view exists; the saved choice is applied in CreateShell.
+        Localizer.Instance.SetCulture(Localizer.DetectDefaultCulture());
+
         switch (ApplicationLifetime)
         {
             case IClassicDesktopStyleApplicationLifetime desktop:
@@ -56,7 +60,7 @@ public partial class App : Application
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             window.DataContext = new StartupErrorViewModel(
-                "Arcon could not prepare its data folder. " + ex.Message);
+                Localizer.Instance.Format(LocalizationKeys.Startup_DataFolderError, ex.Message));
         }
 
         desktop.MainWindow = window;
@@ -81,7 +85,7 @@ public partial class App : Application
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             view.DataContext = new StartupErrorViewModel(
-                "Arcon could not prepare its data folder. " + ex.Message);
+                Localizer.Instance.Format(LocalizationKeys.Startup_DataFolderError, ex.Message));
         }
 
         singleView.MainView = view;
@@ -93,6 +97,10 @@ public partial class App : Application
         paths.EnsureCreated();
 
         var settings = new SettingsStore(paths);
+
+        // Apply the saved language (or the OS language) before any screen is created.
+        Localizer.Instance.SetCulture(settings.Current.Culture ?? Localizer.DetectDefaultCulture());
+
         var crypto = new BclCryptoProvider();
         var repository = new VaultRepository(
             paths.VaultDirectory,

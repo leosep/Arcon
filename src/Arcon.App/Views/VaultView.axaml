@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Arcon.App.ViewModels"
              xmlns:views="using:Arcon.App.Views"
+             xmlns:loc="using:Arcon.App.Localization"
              xmlns:converters="using:Avalonia.Data.Converters"
              x:Class="Arcon.App.Views.VaultView"
              x:DataType="vm:VaultViewModel">
@@ -12,46 +13,46 @@
             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,12,0">
       <DockPanel>
         <StackPanel DockPanel.Dock="Top" Spacing="4">
-          <TextBlock Text="New item" Classes="caption" Margin="0,0,0,4" />
-          <Button Content="Login" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="Login" />
-          <Button Content="Secure note" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="SecureNote" />
-          <Button Content="Card" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="Card" />
-          <Button Content="Identity" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="Identity" />
-          <Button Content="API key" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="ApiKey" />
-          <Button Content="Wi-Fi" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="Wifi" />
+          <TextBlock Text="{loc:Tr Vault_NewItem}" Classes="caption" Margin="0,0,0,4" />
+          <Button Content="{loc:Tr ItemType_Login}" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="Login" />
+          <Button Content="{loc:Tr ItemType_SecureNote}" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="SecureNote" />
+          <Button Content="{loc:Tr ItemType_Card}" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="Card" />
+          <Button Content="{loc:Tr ItemType_Identity}" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="Identity" />
+          <Button Content="{loc:Tr ItemType_ApiKey}" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="ApiKey" />
+          <Button Content="{loc:Tr ItemType_Wifi}" HorizontalAlignment="Stretch" Command="{Binding NewItemCommand}" CommandParameter="Wifi" />
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Spacing="4">
           <Border Classes="divider" />
-          <TextBlock Text="Filters" Classes="caption" />
+          <TextBlock Text="{loc:Tr Vault_Filters}" Classes="caption" />
         </StackPanel>
 
         <StackPanel Spacing="2">
-          <Button Content="All items" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+          <Button Content="{loc:Tr Vault_FilterAll}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
                   Command="{Binding SetFilterCommand}" CommandParameter="All" />
-          <Button Content="Favorites" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+          <Button Content="{loc:Tr Vault_FilterFavorites}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
                   Command="{Binding SetFilterCommand}" CommandParameter="Favorites" />
-          <Button Content="Logins" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+          <Button Content="{loc:Tr Vault_FilterLogins}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
                   Command="{Binding SetFilterCommand}" CommandParameter="Logins" />
-          <Button Content="Secure notes" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+          <Button Content="{loc:Tr Vault_FilterNotes}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
                   Command="{Binding SetFilterCommand}" CommandParameter="Notes" />
-          <Button Content="Cards" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+          <Button Content="{loc:Tr Vault_FilterCards}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
                   Command="{Binding SetFilterCommand}" CommandParameter="Cards" />
-          <Button Content="Identities" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+          <Button Content="{loc:Tr Vault_FilterIdentities}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
                   Command="{Binding SetFilterCommand}" CommandParameter="Identities" />
-          <Button Content="API keys" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+          <Button Content="{loc:Tr Vault_FilterApiKeys}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
                   Command="{Binding SetFilterCommand}" CommandParameter="ApiKeys" />
-          <Button Content="Wi-Fi" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+          <Button Content="{loc:Tr Vault_FilterWifi}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
                   Command="{Binding SetFilterCommand}" CommandParameter="Wifi" />
-          <Button Content="Trash" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+          <Button Content="{loc:Tr Vault_FilterTrash}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
                   Command="{Binding SetFilterCommand}" CommandParameter="Trash" />
 
           <Border Classes="divider" />
-          <Button Content="Generator" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+          <Button Content="{loc:Tr Vault_Generator}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
                   Command="{Binding ToggleGeneratorCommand}" />
-          <Button Content="Settings" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+          <Button Content="{loc:Tr Vault_Settings}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
                   Command="{Binding OpenSettingsCommand}" />
-          <Button Content="Lock now" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
+          <Button Content="{loc:Tr Common_LockNow}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="link"
                   Command="{Binding LockVaultCommand}" />
         </StackPanel>
       </DockPanel>
@@ -59,7 +60,8 @@
 
     <!-- List -->
     <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto" Margin="0,0,12,0">
-      <TextBox Grid.Row="0" Text="{Binding SearchText}" Watermark="Search titles, users, URLs, tags" />
+      <TextBox Grid.Row="0" Text="{Binding SearchText}" Watermark="{loc:Tr Vault_SearchWatermark}"
+               AutomationProperties.Name="{loc:Tr Vault_SearchWatermark}" />
 
       <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="2,8,2,6">
         <TextBlock Grid.Column="0" Text="{Binding FilterTitle}" Classes="h3" />
@@ -87,7 +89,7 @@
         </ListBox.ItemTemplate>
       </ListBox>
 
-      <TextBlock Grid.Row="3" Text="Nothing here yet. Create your first item on the left."
+      <TextBlock Grid.Row="3" Text="{loc:Tr Vault_Empty}"
                  Classes="muted" Margin="4,10" IsVisible="{Binding ShowEmptyState}" />
     </Grid>
 
@@ -107,7 +109,7 @@
                   <TextBlock Text="{Binding Draft.Title}" Classes="h1" TextWrapping="Wrap" />
                   <TextBlock Text="{Binding Draft.TypeName}" Classes="muted" />
                 </StackPanel>
-                <Button Grid.Column="1" Content="Edit" Classes="primary" Command="{Binding EditCommand}"
+                <Button Grid.Column="1" Content="{loc:Tr Vault_Edit}" Classes="primary" Command="{Binding EditCommand}"
                         VerticalAlignment="Top" />
               </Grid>
 
@@ -116,21 +118,21 @@
               <StackPanel Spacing="8" IsVisible="{Binding Draft.IsLogin}">
                 <Grid ColumnDefinitions="*,Auto">
                   <SelectableTextBlock Grid.Column="0" Text="{Binding Draft.Username}" FontSize="15" />
-                  <Button Grid.Column="1" Content="Copy" Classes="link" Command="{Binding CopyUsernameCommand}" />
+                  <Button Grid.Column="1" Content="{loc:Tr Common_Copy}" Classes="link" Command="{Binding CopyUsernameCommand}" />
                 </Grid>
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <SelectableTextBlock Grid.Column="0" Text="{Binding Draft.Password}" Classes="mono"
                                        FontSize="15" IsVisible="{Binding IsPasswordVisible}" TextWrapping="Wrap" />
                   <TextBlock Grid.Column="0" Text="••••••••••••" IsVisible="{Binding IsPasswordVisible, Converter={x:Static converters:BoolConverters.Not}}" />
-                  <Button Grid.Column="1" Content="Show" Classes="link" Command="{Binding TogglePasswordVisibilityCommand}" />
-                  <Button Grid.Column="2" Content="Copy" Classes="link" Command="{Binding CopyPasswordCommand}" />
+                  <Button Grid.Column="1" Content="{loc:Tr Common_Show}" Classes="link" Command="{Binding TogglePasswordVisibilityCommand}" />
+                  <Button Grid.Column="2" Content="{loc:Tr Common_Copy}" Classes="link" Command="{Binding CopyPasswordCommand}" />
                 </Grid>
                 <SelectableTextBlock Text="{Binding Draft.Url}" Classes="muted" TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Draft.HasTotp}">
                   <TextBlock Grid.Column="0" Text="{Binding Draft.TotpCode}" Classes="mono" FontSize="20" />
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="{Binding Draft.TotpSecondsRemaining, StringFormat='{}{0}s'}" Classes="muted" VerticalAlignment="Center" />
-                    <Button Content="Copy" Classes="link" Command="{Binding CopyTotpCommand}" />
+                    <TextBlock Text="{Binding Draft.TotpSecondsText}" Classes="muted" VerticalAlignment="Center" />
+                    <Button Content="{loc:Tr Common_Copy}" Classes="link" Command="{Binding CopyTotpCommand}" />
                   </StackPanel>
                 </Grid>
               </StackPanel>
@@ -145,7 +147,7 @@
                 <Grid ColumnDefinitions="*,*,Auto">
                   <TextBlock Grid.Column="0" Text="{Binding Draft.CardExpiryMonth}" Classes="muted" />
                   <TextBlock Grid.Column="1" Text="{Binding Draft.CardExpiryYear}" Classes="muted" />
-                  <Button Grid.Column="2" Content="Copy CVV" Classes="link" Command="{Binding CopyPasswordCommand}" />
+                  <Button Grid.Column="2" Content="{loc:Tr Vault_CopyCvv}" Classes="link" Command="{Binding CopyPasswordCommand}" />
                 </Grid>
               </StackPanel>
 
@@ -165,7 +167,7 @@
                 <SelectableTextBlock Text="{Binding Draft.ApiKeyClientId}" Classes="muted" />
                 <Grid ColumnDefinitions="*,Auto">
                   <SelectableTextBlock Grid.Column="0" Text="{Binding Draft.ApiKeyEndpoint}" Classes="muted" TextWrapping="Wrap" />
-                  <Button Grid.Column="1" Content="Copy secret" Classes="link" Command="{Binding CopyPasswordCommand}" />
+                  <Button Grid.Column="1" Content="{loc:Tr Vault_CopySecret}" Classes="link" Command="{Binding CopyPasswordCommand}" />
                 </Grid>
               </StackPanel>
 
@@ -174,22 +176,22 @@
                 <TextBlock Text="{Binding Draft.WifiSecurity}" Classes="muted" />
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Grid.Column="0" Text="••••••••" />
-                  <Button Grid.Column="1" Content="Copy password" Classes="link" Command="{Binding CopyPasswordCommand}" />
+                  <Button Grid.Column="1" Content="{loc:Tr Vault_CopyPassword}" Classes="link" Command="{Binding CopyPasswordCommand}" />
                 </Grid>
               </StackPanel>
 
               <StackPanel Spacing="4" IsVisible="{Binding Draft.Notes, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}">
                 <Border Classes="divider" />
-                <TextBlock Text="Notes" Classes="caption" />
+                <TextBlock Text="{loc:Tr Vault_Notes}" Classes="caption" />
                 <SelectableTextBlock Text="{Binding Draft.Notes}" TextWrapping="Wrap" Classes="muted" />
               </StackPanel>
 
               <Border Classes="divider" />
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Favorite" Command="{Binding ToggleFavoriteCommand}" />
-                <Button Content="Move to trash" Classes="danger" Command="{Binding DeleteCommand}" />
-                <Button Content="Restore" Command="{Binding RestoreCommand}" IsVisible="{Binding Draft.IsDeleted}" />
-                <Button Content="Lock" Classes="danger" Command="{Binding LockVaultCommand}" />
+                <Button Content="{loc:Tr Vault_Favorite}" Command="{Binding ToggleFavoriteCommand}" />
+                <Button Content="{loc:Tr Vault_MoveToTrash}" Classes="danger" Command="{Binding DeleteCommand}" />
+                <Button Content="{loc:Tr Vault_Restore}" Command="{Binding RestoreCommand}" IsVisible="{Binding Draft.IsDeleted}" />
+                <Button Content="{loc:Tr Common_Lock}" Classes="danger" Command="{Binding LockVaultCommand}" />
               </StackPanel>
             </StackPanel>
           </Border>
@@ -197,89 +199,115 @@
           <!-- Editor -->
           <Border Classes="card" IsVisible="{Binding ShowEditor}">
             <StackPanel Spacing="10">
-              <TextBlock Text="Item" Classes="h2" />
+              <TextBlock Text="{loc:Tr Vault_EditorTitle}" Classes="h2" />
 
               <StackPanel Spacing="4">
-                <TextBlock Text="Title" Classes="caption" />
-                <TextBox Text="{Binding Draft.Title}" Watermark="Required" />
+                <TextBlock Text="{loc:Tr Vault_Title}" Classes="caption" />
+                <TextBox Text="{Binding Draft.Title}" Watermark="{loc:Tr Vault_Required}"
+                         AutomationProperties.Name="{loc:Tr Vault_Title}" />
               </StackPanel>
 
               <Grid ColumnDefinitions="*,*">
                 <StackPanel Grid.Column="0" Spacing="4">
-                  <TextBlock Text="Folder" Classes="caption" />
+                  <TextBlock Text="{loc:Tr Vault_Folder}" Classes="caption" />
                   <TextBox Text="{Binding Draft.Folder}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="4">
-                  <TextBlock Text="Tags (comma separated)" Classes="caption" />
+                  <TextBlock Text="{loc:Tr Vault_Tags}" Classes="caption" />
                   <TextBox Text="{Binding Draft.TagsText}" />
                 </StackPanel>
               </Grid>
 
               <StackPanel Spacing="8" IsVisible="{Binding Draft.IsLogin}">
-                <TextBox Text="{Binding Draft.Username}" Watermark="Username" />
+                <TextBox Text="{Binding Draft.Username}" Watermark="{loc:Tr Vault_Username}"
+                         AutomationProperties.Name="{loc:Tr Vault_Username}" />
                 <Grid ColumnDefinitions="*,Auto">
-                  <TextBox Grid.Column="0" Text="{Binding Draft.Password}" Watermark="Password"
+                  <TextBox Grid.Column="0" Text="{Binding Draft.Password}" Watermark="{loc:Tr Vault_Password}"
+                           AutomationProperties.Name="{loc:Tr Vault_Password}"
                            PasswordChar="{Binding IsPasswordVisible, Converter={x:Static views:PasswordMaskConverter.Instance}}" />
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                    <Button Content="Show" Classes="link" Command="{Binding TogglePasswordVisibilityCommand}" />
-                    <Button Content="Generate" Classes="link" Command="{Binding ToggleGeneratorCommand}" />
+                    <Button Content="{loc:Tr Common_Show}" Classes="link" Command="{Binding TogglePasswordVisibilityCommand}" />
+                    <Button Content="{loc:Tr Generator_Title}" Classes="link" Command="{Binding ToggleGeneratorCommand}" />
                   </StackPanel>
                 </Grid>
                 <TextBlock Text="{Binding Draft.PasswordStrengthText}" Classes="muted" />
-                <TextBox Text="{Binding Draft.Url}" Watermark="URLs, one per line" AcceptsReturn="True" Height="56" />
-                <TextBox Text="{Binding Draft.TotpSecret}" Watermark="TOTP secret or otpauth:// URI (optional)" />
+                <TextBox Text="{Binding Draft.Url}" Watermark="{loc:Tr Vault_UrlsWatermark}" AcceptsReturn="True" Height="56" />
+                <TextBox Text="{Binding Draft.TotpSecret}" Watermark="{loc:Tr Vault_TotpWatermark}"
+                         AutomationProperties.Name="{loc:Tr Vault_TotpWatermark}" />
                 <TextBlock Text="{Binding Draft.TotpCode}" Classes="mono" IsVisible="{Binding Draft.HasTotp}" />
               </StackPanel>
 
-              <TextBox Text="{Binding Draft.NoteBody}" Watermark="Note body" AcceptsReturn="True" Height="160"
+              <TextBox Text="{Binding Draft.NoteBody}" Watermark="{loc:Tr Vault_NoteBody}" AcceptsReturn="True" Height="160"
+                       AutomationProperties.Name="{loc:Tr Vault_NoteBody}"
                        IsVisible="{Binding Draft.IsSecureNote}" />
 
               <StackPanel Spacing="8" IsVisible="{Binding Draft.IsCard}">
-                <TextBox Text="{Binding Draft.CardholderName}" Watermark="Cardholder name" />
-                <TextBox Text="{Binding Draft.CardNumber}" Watermark="Card number" />
+                <TextBox Text="{Binding Draft.CardholderName}" Watermark="{loc:Tr Vault_CardholderName}"
+                         AutomationProperties.Name="{loc:Tr Vault_CardholderName}" />
+                <TextBox Text="{Binding Draft.CardNumber}" Watermark="{loc:Tr Vault_CardNumber}"
+                         AutomationProperties.Name="{loc:Tr Vault_CardNumber}" />
                 <Grid ColumnDefinitions="*,*,*">
-                  <TextBox Grid.Column="0" Text="{Binding Draft.CardExpiryMonth}" Watermark="MM" />
-                  <TextBox Grid.Column="1" Text="{Binding Draft.CardExpiryYear}" Watermark="YYYY" />
-                  <TextBox Grid.Column="2" Text="{Binding Draft.CardCvv}" Watermark="CVV" PasswordChar="●" />
+                  <TextBox Grid.Column="0" Text="{Binding Draft.CardExpiryMonth}" Watermark="{loc:Tr Vault_ExpiryMonth}"
+                           AutomationProperties.Name="{loc:Tr Vault_ExpiryMonth}" />
+                  <TextBox Grid.Column="1" Text="{Binding Draft.CardExpiryYear}" Watermark="{loc:Tr Vault_ExpiryYear}"
+                           AutomationProperties.Name="{loc:Tr Vault_ExpiryYear}" />
+                  <TextBox Grid.Column="2" Text="{Binding Draft.CardCvv}" Watermark="{loc:Tr Vault_Cvv}" PasswordChar="●"
+                           AutomationProperties.Name="{loc:Tr Vault_Cvv}" />
                 </Grid>
               </StackPanel>
 
               <StackPanel Spacing="8" IsVisible="{Binding Draft.IsIdentity}">
                 <Grid ColumnDefinitions="*,*">
-                  <TextBox Grid.Column="0" Text="{Binding Draft.IdentityFirstName}" Watermark="First name" />
-                  <TextBox Grid.Column="1" Text="{Binding Draft.IdentityLastName}" Watermark="Last name" />
+                  <TextBox Grid.Column="0" Text="{Binding Draft.IdentityFirstName}" Watermark="{loc:Tr Vault_FirstName}"
+                           AutomationProperties.Name="{loc:Tr Vault_FirstName}" />
+                  <TextBox Grid.Column="1" Text="{Binding Draft.IdentityLastName}" Watermark="{loc:Tr Vault_LastName}"
+                           AutomationProperties.Name="{loc:Tr Vault_LastName}" />
                 </Grid>
-                <TextBox Text="{Binding Draft.IdentityEmail}" Watermark="Email" />
-                <TextBox Text="{Binding Draft.IdentityPhone}" Watermark="Phone" />
-                <TextBox Text="{Binding Draft.IdentityAddress}" Watermark="Address" />
+                <TextBox Text="{Binding Draft.IdentityEmail}" Watermark="{loc:Tr Vault_Email}"
+                         AutomationProperties.Name="{loc:Tr Vault_Email}" />
+                <TextBox Text="{Binding Draft.IdentityPhone}" Watermark="{loc:Tr Vault_Phone}"
+                         AutomationProperties.Name="{loc:Tr Vault_Phone}" />
+                <TextBox Text="{Binding Draft.IdentityAddress}" Watermark="{loc:Tr Vault_Address}"
+                         AutomationProperties.Name="{loc:Tr Vault_Address}" />
                 <Grid ColumnDefinitions="*,*,*">
-                  <TextBox Grid.Column="0" Text="{Binding Draft.IdentityCity}" Watermark="City" />
-                  <TextBox Grid.Column="1" Text="{Binding Draft.IdentityPostalCode}" Watermark="Postal code" />
-                  <TextBox Grid.Column="2" Text="{Binding Draft.IdentityCountry}" Watermark="Country" />
+                  <TextBox Grid.Column="0" Text="{Binding Draft.IdentityCity}" Watermark="{loc:Tr Vault_City}"
+                           AutomationProperties.Name="{loc:Tr Vault_City}" />
+                  <TextBox Grid.Column="1" Text="{Binding Draft.IdentityPostalCode}" Watermark="{loc:Tr Vault_PostalCode}"
+                           AutomationProperties.Name="{loc:Tr Vault_PostalCode}" />
+                  <TextBox Grid.Column="2" Text="{Binding Draft.IdentityCountry}" Watermark="{loc:Tr Vault_Country}"
+                           AutomationProperties.Name="{loc:Tr Vault_Country}" />
                 </Grid>
               </StackPanel>
 
               <StackPanel Spacing="8" IsVisible="{Binding Draft.IsApiKey}">
-                <TextBox Text="{Binding Draft.ApiKeyName}" Watermark="Key name (service)" />
-                <TextBox Text="{Binding Draft.ApiKeyClientId}" Watermark="Client id (optional)" />
-                <TextBox Text="{Binding Draft.ApiKeySecret}" Watermark="Secret" PasswordChar="●" />
-                <TextBox Text="{Binding Draft.ApiKeyEndpoint}" Watermark="Endpoint (optional)" />
+                <TextBox Text="{Binding Draft.ApiKeyName}" Watermark="{loc:Tr Vault_KeyName}"
+                         AutomationProperties.Name="{loc:Tr Vault_KeyName}" />
+                <TextBox Text="{Binding Draft.ApiKeyClientId}" Watermark="{loc:Tr Vault_ClientId}"
+                         AutomationProperties.Name="{loc:Tr Vault_ClientId}" />
+                <TextBox Text="{Binding Draft.ApiKeySecret}" Watermark="{loc:Tr Vault_Secret}" PasswordChar="●"
+                         AutomationProperties.Name="{loc:Tr Vault_Secret}" />
+                <TextBox Text="{Binding Draft.ApiKeyEndpoint}" Watermark="{loc:Tr Vault_Endpoint}"
+                         AutomationProperties.Name="{loc:Tr Vault_Endpoint}" />
               </StackPanel>
 
               <StackPanel Spacing="8" IsVisible="{Binding Draft.IsWifi}">
-                <TextBox Text="{Binding Draft.WifiSsid}" Watermark="Network name (SSID)" />
-                <TextBox Text="{Binding Draft.WifiPassword}" Watermark="Wi-Fi password" PasswordChar="●" />
-                <TextBox Text="{Binding Draft.WifiSecurity}" Watermark="WPA2 / WPA3 / WEP" />
+                <TextBox Text="{Binding Draft.WifiSsid}" Watermark="{loc:Tr Vault_Ssid}"
+                         AutomationProperties.Name="{loc:Tr Vault_Ssid}" />
+                <TextBox Text="{Binding Draft.WifiPassword}" Watermark="{loc:Tr Vault_WifiPassword}" PasswordChar="●"
+                         AutomationProperties.Name="{loc:Tr Vault_WifiPassword}" />
+                <TextBox Text="{Binding Draft.WifiSecurity}" Watermark="{loc:Tr Vault_WifiSecurity}"
+                         AutomationProperties.Name="{loc:Tr Vault_WifiSecurity}" />
               </StackPanel>
 
-              <TextBox Text="{Binding Draft.Notes}" Watermark="Notes" AcceptsReturn="True" Height="80" />
+              <TextBox Text="{Binding Draft.Notes}" Watermark="{loc:Tr Vault_NotesWatermark}" AcceptsReturn="True" Height="80"
+                       AutomationProperties.Name="{loc:Tr Vault_NotesWatermark}" />
 
-              <CheckBox Content="Favorite" IsChecked="{Binding Draft.Favorite}" />
+              <CheckBox Content="{loc:Tr Vault_Favorite}" IsChecked="{Binding Draft.Favorite}" />
 
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Save" Classes="primary" Command="{Binding SaveCommand}" />
-                <Button Content="Cancel" Command="{Binding CancelEditCommand}" />
-                <Button Content="Move to trash" Classes="danger" Command="{Binding DeleteCommand}"
+                <Button Content="{loc:Tr Common_Save}" Classes="primary" Command="{Binding SaveCommand}" />
+                <Button Content="{loc:Tr Common_Cancel}" Command="{Binding CancelEditCommand}" />
+                <Button Content="{loc:Tr Vault_MoveToTrash}" Classes="danger" Command="{Binding DeleteCommand}"
                         IsVisible="{Binding Draft.IsNew, Converter={x:Static converters:BoolConverters.Not}}" />
               </StackPanel>
             </StackPanel>
@@ -290,9 +318,9 @@
       <Border Grid.Row="0" Classes="card" IsVisible="{Binding HasDraft, Converter={x:Static converters:BoolConverters.Not}}"
               VerticalAlignment="Center">
         <StackPanel Spacing="8">
-          <TextBlock Text="Select an item" Classes="h2" />
+          <TextBlock Text="{loc:Tr Vault_SelectItem}" Classes="h2" />
           <TextBlock Classes="muted"
-                     Text="Your items are decrypted only in memory. Search, copy a password, or create something new." />
+                     Text="{loc:Tr Vault_SelectItemHint}" />
           <TextBlock Text="{Binding SecuritySummary}" Classes="muted" />
         </StackPanel>
       </Border>
