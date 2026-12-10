@@ -40,9 +40,13 @@
         the Vault Key with vault-id/epoch AAD; Hello prompt in the multi-targeted desktop head (ADR 0011); 7-day / reboot
         / 5-failure / rotation invalidation covered by 11 App tests; the real Hello prompt is still unverified on device
         (docs/KNOWN-UNVERIFIED.md, docs/08 C10–C15).
-- [ ] 2.7 Settings, security dashboard, import (Bitwarden JSON, CSV), encrypted export
-      — settings, imports (Bitwarden JSON + CSV) and the encrypted copy export are done; the security dashboard has
-      weak/reused counts but no "old/breached" section yet.
+- [x] 2.7 Settings, security dashboard, import (Bitwarden JSON, CSV), encrypted export
+      — settings, imports (Bitwarden JSON + CSV) and the encrypted copy export were already done; 2.7 adds the security
+      dashboard: `PasswordAudit` in Core (weak, reused, old > 365 days, clock as a parameter, deterministic) and a
+      settings panel listing every finding with its type and a "go to item" jump. It is computed from the decrypted
+      document when the screen opens, never persisted or logged, and it says "breached: not checked" instead of showing
+      a zero, because the HIBP k-anonymity call is still roadmap 6.4. The vault summary and the dashboard now share the
+      same Core definition, so the two screens cannot disagree.
 
 ## Phase 2B — Browser integration (ADR 0006)
 - [ ] 2.8 Native messaging host (`src/Arcon.BrowserBridge`): length-prefixed JSON over stdio, `allowed_origins`,

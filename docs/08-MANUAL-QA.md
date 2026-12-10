@@ -145,6 +145,12 @@ Cover **all six types**: Login, Secure note, Card, Identity, API key, Wi-Fi.
 | F10 | P1 | Switch language English → Español → English | Whole UI switches immediately (no restart), survives a restart, no mixed-language screen |
 | F11 | P2 | "System" language option | Follows Windows language at next start |
 | F12 | P1 | Emergency Kit re-export from Settings | Same content as at creation, current date, still no master password |
+| F13 | P0 | Security dashboard (§"Password health") with a vault containing a weak, a reused and a >1-year-old password | Each section lists the affected items with their type; the counts match the list lengths; "Open item" jumps to that item's detail in the vault list |
+| F14 | P1 | Fix a weak/reused password, return to Settings → Password health → "Check again" | The finding disappears; the summary and counts update; nothing is shown as broken after it was fixed |
+| F15 | P1 | Healthy vault (all strong, distinct, recently changed) | Positive "nothing to fix" state, not an empty panel |
+| F16 | P1 | Vault with only secure notes (no passwords) | States that there is nothing to audit — it must not claim the vault is clean |
+| F17 | P1 | Read the "Breached passwords" line | Says the check is not implemented yet (HIBP is opt-in, roadmap 6.4); it must never show a number, and never `0` |
+| F18 | P0 | Leave Settings → Password health open and grep the profile/`%TEMP%` for the audited passwords | No hits: the audit is in-memory only, never persisted or logged |
 
 ## 9. G — Failure modes and integrity *(now)*
 

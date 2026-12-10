@@ -139,6 +139,24 @@ public static class LocalizationKeys
     public const string Vault_ErrorCardNumber = "Vault_ErrorCardNumber";
 
     // Settings
+    public const string Settings_Audit = "Settings_Audit";
+    public const string Settings_AuditHint = "Settings_AuditHint";
+    public const string Settings_AuditCoverage = "Settings_AuditCoverage";
+    public const string Settings_AuditCountWeak = "Settings_AuditCountWeak";
+    public const string Settings_AuditCountReused = "Settings_AuditCountReused";
+    public const string Settings_AuditCountOld = "Settings_AuditCountOld";
+    public const string Settings_AuditSummary = "Settings_AuditSummary";
+    public const string Settings_AuditWeak = "Settings_AuditWeak";
+    public const string Settings_AuditReused = "Settings_AuditReused";
+    public const string Settings_AuditOld = "Settings_AuditOld";
+    public const string Settings_AuditOldWindow = "Settings_AuditOldWindow";
+    public const string Settings_AuditSharedWith = "Settings_AuditSharedWith";
+    public const string Settings_AuditOpenItem = "Settings_AuditOpenItem";
+    public const string Settings_AuditBreached = "Settings_AuditBreached";
+    public const string Settings_AuditBreachedNotChecked = "Settings_AuditBreachedNotChecked";
+    public const string Settings_AuditClean = "Settings_AuditClean";
+    public const string Settings_AuditNoPasswords = "Settings_AuditNoPasswords";
+    public const string Settings_AuditRefresh = "Settings_AuditRefresh";
     public const string Settings_BackupsNone = "Settings_BackupsNone";
     public const string Settings_BackupsCount = "Settings_BackupsCount";
     public const string Settings_Language = "Settings_Language";

@@ -4,6 +4,7 @@ using Arcon.App.Services;
 using Arcon.Core;
 using Arcon.Core.Generator;
 using Arcon.Core.Models;
+using Arcon.Core.Security;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -518,16 +519,11 @@ public sealed partial class VaultViewModel : LocalizedObservableObject, IDisposa
 
     private void UpdateSecuritySummary(VaultDocument document)
     {
-        var active = document.Items.Where(i => !i.IsDeleted).ToList();
-        var passwords = active
-            .Select(i => i.Payload.PrimarySecret())
-            .Where(p => !string.IsNullOrEmpty(p))
-            .ToList();
+        var active = document.Items.Where(i => !i.IsDeleted).Select(i => i.Payload).ToList();
 
-        WeakCount = passwords.Count(p => !PasswordStrength.Evaluate(p).IsAcceptable);
-        ReusedCount = passwords
-            .GroupBy(p => p, StringComparer.Ordinal)
-            .Count(g => g.Count() > 1);
+        // One definition, in Core, shared with the settings dashboard so the two screens can never disagree.
+        WeakCount = PasswordAudit.CountWeak(active);
+        ReusedCount = PasswordAudit.CountReusedGroups(active);
 
         var notes = new List<string>();
         if (WeakCount > 0) notes.Add(Loc.Format(LocalizationKeys.Vault_SecurityWeak, WeakCount));

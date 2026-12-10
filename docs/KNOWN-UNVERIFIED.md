@@ -28,16 +28,18 @@ Agent: list every platform-specific code path here that could not be run locally
 
 ## Verified
 
-* Core crypto/vault/merge/import/URL matching: 126 tests (RFC 5869, NIST GCM, independently recomputed Argon2id vectors, tamper matrix).
+* Core crypto/vault/merge/import/URL matching: 141 tests (RFC 5869, NIST GCM, independently recomputed Argon2id vectors, tamper matrix, plus the `PasswordAudit` weak/reused/old rules: zero and future stamps, cards excluded from "old", determinism for a given clock).
 * Storage: 14 tests (round-trip, replay/rollback, tamper, plaintext-leak scan over every file in the vault folder).
 * Sync: 92 tests (RFC 7636 PKCE vector, state/PKCE single use, loopback listener end-to-end including the bound
   endpoint and the per-connection timeouts, DPAPI token store with an on-disk plaintext scan, the real
   token-store/state-store composition, docs/04 §5 engine behaviours and all §7 breach drills).
-* App: 35 headless Avalonia tests (setup → save → lock → unlock, missing Secret Key, search scope, master password change,
+* App: 43 headless Avalonia tests (setup → save → lock → unlock, missing Secret Key, search scope, master password change,
   quick unlock: enable → device-held unwrap → disable, 5 failed Hello prompts, expiry, reboot, foreign epoch, tampered
   wrap, no-biometrics / no-keystore affordance, wrapped file never contains the Vault Key, password change wipes it,
   every XAML view loads, localization contract: en/es key-set equality, key coverage for C# and XAML, no hardcoded view
-  text, culture switch re-reads the UI, Emergency Kit in both languages).
+  text, culture switch re-reads the UI, Emergency Kit in both languages, and the security dashboard: findings list with
+  type and "go to item", refresh after an edit, no password in any row, "breached" never shown as a number,
+  "no passwords" distinguished from "clean").
 * Manual smoke run of `Arcon.Desktop` on Windows 10: starts, shows setup screen, no crash.
 * Windows packaging (ADR 0007): `scripts/build-installer.ps1` produced a 44.8 MB portable zip and a 33.7 MB setup; the
   published build starts from a clean folder, a silent per-user install (`/VERYSILENT /DIR=…`) succeeds, the installed

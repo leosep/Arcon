@@ -3,9 +3,10 @@
 A zero-knowledge, offline-first password manager in C# / .NET 10 with Avalonia UI (Windows, macOS, Linux, Android, iOS from
 one codebase). Cloud sync is optional and always end-to-end encrypted: providers only ever store opaque ciphertext.
 
-> Status: **pre-release**. Core crypto, the vault format, local storage, the Windows desktop app and en/es localization are
-> implemented and tested; import/export works. Cloud sync, Android/iOS heads, the browser extension and Windows Hello
-> quick unlock are not built yet.
+> Status: **pre-release**. Core crypto, the vault format, local storage, the Windows desktop app, en/es localization, the
+> security dashboard and the quick-unlock path are implemented and tested; import/export works. The sync engine
+> (OAuth PKCE, merge by HLC, breach drills) is built but has no live provider yet. The Android/iOS heads and the browser
+> extension are not built yet, and the real Windows Hello prompt has never been exercised on a device.
 > See [docs/06-ROADMAP.md](docs/06-ROADMAP.md) and [docs/KNOWN-UNVERIFIED.md](docs/KNOWN-UNVERIFIED.md).
 
 ## Download
@@ -85,8 +86,9 @@ recovery escrow — if the master password and the Secret Key are both lost, the
 | `src/Arcon.Core` | Crypto, vault format, models, merge engine, generator, TOTP. No UI, no IO, no platform APIs |
 | `src/Arcon.Storage` | Atomic file store, vault repository, rolling backups, rollback metadata |
 | `src/Arcon.App` | Avalonia shared UI: views, view models, services, theme |
-| `src/Arcon.Desktop` | Windows/macOS/Linux head (DPAPI metadata protection) |
-| `tests/` | Core (126), Storage (14) and headless App (24) tests |
+| `src/Arcon.Sync` | Sync engine, merge-by-HLC, OAuth PKCE and the provider contract (no live provider yet) |
+| `src/Arcon.Desktop` | Windows/macOS/Linux head (DPAPI metadata protection, DPAPI quick-unlock key, Windows Hello prompt) |
+| `tests/` | Core (141), Storage (14), Sync (92) and headless App (43) tests |
 | `tools/Arcon.Screenshots` | Renders the README screenshots from the real views (headless Avalonia + Skia, not in the solution) |
 | `installer/arcon.iss` | Inno Setup script for the per-user Windows installer |
 | `scripts/build-installer.ps1` | Local build of the portable zip and the installer (no CI/CD) |

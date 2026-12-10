@@ -5,6 +5,8 @@ using Arcon.Core;
 using Arcon.Core.Crypto;
 using Arcon.Core.Generator;
 using Arcon.Core.Import;
+using Arcon.Core.Merge;
+using Arcon.Core.Security;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -42,15 +44,20 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
 
     private readonly IShell _shell;
     private readonly VaultViewModel _vault;
+    private readonly IClock _clock;
     private PasswordStrengthLevel? _newPasswordLevel;
     private readonly LanguageOption[] _languages = BuildLanguages();
+    private int _auditedItems;
+    private string _auditOldWindowText = string.Empty;
+    private string _auditBreachedText = string.Empty;
 
-    public SettingsViewModel(IShell shell, VaultViewModel vault)
+    public SettingsViewModel(IShell shell, VaultViewModel vault, IClock? clock = null)
     {
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(vault);
         _shell = shell;
         _vault = vault;
+        _clock = clock ?? new SystemClock();
 
         foreach (var backup in shell.Vault.ListBackups())
         {
@@ -61,6 +68,9 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
         RequiresSecretKey = shell.Vault.RequiresSecretKey;
 
         QuickUnlockLoad = LoadQuickUnlockAsync();
+
+        // docs/00 §3.4: computed when this screen opens, over the decrypted vault only, and never stored.
+        LoadSecurityAudit();
     }
 
     public ObservableCollection<string> Backups { get; } = new();
@@ -72,6 +82,56 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
     public bool RequiresSecretKey { get; }
 
     public string SecuritySummary => _vault.SecuritySummary;
+
+    // ---- Security dashboard (docs/00 §3.4) -------------------------------------------------------------------
+    // Computed from the decrypted document when this screen opens and dropped when it closes. Nothing here is
+    // persisted, logged or sent anywhere, and no row ever carries a password.
+
+    public ObservableCollection<SecurityFindingRowViewModel> WeakFindings { get; } = new();
+
+    public ObservableCollection<SecurityFindingRowViewModel> ReusedFindings { get; } = new();
+
+    public ObservableCollection<SecurityFindingRowViewModel> OldFindings { get; } = new();
+
+    public bool HasWeakFindings => WeakFindings.Count > 0;
+
+    public bool HasReusedFindings => ReusedFindings.Count > 0;
+
+    public bool HasOldFindings => OldFindings.Count > 0;
+
+    public bool HasFindings => HasWeakFindings || HasReusedFindings || HasOldFindings;
+
+    /// <summary>The vault has no passwords at all (secure notes only): there is nothing to audit, which is not "clean".</summary>
+    public bool HasNoPasswords => _auditedItems == 0;
+
+    /// <summary>Positive state: passwords were audited and none of them has a problem.</summary>
+    public bool ShowAuditClean => !HasFindings && !HasNoPasswords;
+
+    public string WeakCountText => Loc.Format(LocalizationKeys.Settings_AuditCountWeak, WeakFindings.Count);
+
+    public string ReusedCountText => Loc.Format(LocalizationKeys.Settings_AuditCountReused, ReusedFindings.Count);
+
+    public string OldCountText => Loc.Format(LocalizationKeys.Settings_AuditCountOld, OldFindings.Count);
+
+    public string AuditSummaryText => HasFindings
+        ? Loc.Format(LocalizationKeys.Settings_AuditSummary, WeakFindings.Count, ReusedFindings.Count, OldFindings.Count)
+        : Loc[LocalizationKeys.Settings_AuditClean];
+
+    public string AuditCoverageText => Loc.Format(LocalizationKeys.Settings_AuditCoverage, _auditedItems);
+
+    /// <summary>"Not changed in over 365 days".</summary>
+    public string AuditOldWindowText
+    {
+        get => _auditOldWindowText;
+        private set => SetProperty(ref _auditOldWindowText, value);
+    }
+
+    /// <summary>Breached passwords need a network call that is not implemented: say so instead of implying "zero".</summary>
+    public string AuditBreachedText
+    {
+        get => _auditBreachedText;
+        private set => SetProperty(ref _auditBreachedText, value);
+    }
 
     public string BackupCountText => Backups.Count == 0
         ? Loc[LocalizationKeys.Settings_BackupsNone]
@@ -231,6 +291,8 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
         UpdateNewPasswordStrength();
         foreach (var option in _languages) option.RefreshDisplayName();
 
+        foreach (var row in WeakFindings.Concat(ReusedFindings).Concat(OldFindings)) row.RefreshText();
+
         // Messages and errors were worded in the previous language; drop them instead of leaving them behind.
         ErrorMessage = string.Empty;
         SuccessMessage = string.Empty;
@@ -238,8 +300,25 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
 
         OnPropertyChanged(nameof(SecuritySummary));
         OnPropertyChanged(nameof(BackupCountText));
+        NotifyAuditTextChanged();
         UpdateQuickUnlockStatusText();
     }
+
+    /// <summary>Opens the item a finding points at: the dashboard must be able to act, not just report.</summary>
+    [RelayCommand]
+    private void OpenFinding(SecurityFindingRowViewModel? row)
+    {
+        if (row is null) return;
+
+        _shell.NoteActivity();
+        var vault = new VaultViewModel(_shell);
+        _shell.Navigate(vault);
+        vault.Refresh(row.ItemId);
+    }
+
+    /// <summary>Recomputes the audit after an edit, an import or a delete made from this screen.</summary>
+    [RelayCommand]
+    private void RefreshSecurityAudit() => LoadSecurityAudit();
 
     [RelayCommand]
     private async Task ChangeMasterPasswordAsync()
@@ -539,6 +618,62 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
     }
 
     public void Dispose() => StopListeningForCultureChanges();
+
+    /// <summary>
+    /// Audits the decrypted vault on this thread. Deliberately synchronous: the document is the live in-memory vault,
+    /// and handing it to a worker thread while the UI can still edit it would be a race for no useful gain.
+    /// </summary>
+    private void LoadSecurityAudit()
+    {
+        WeakFindings.Clear();
+        ReusedFindings.Clear();
+        OldFindings.Clear();
+
+        var document = _shell.Vault.Current?.Document;
+        if (document is null)
+        {
+            _auditedItems = 0;
+            NotifyAuditTextChanged();
+            return;
+        }
+
+        var report = PasswordAudit.Evaluate(document, _clock.UtcNow);
+
+        foreach (var finding in report.Weak.OrderBy(f => f.Title, StringComparer.CurrentCultureIgnoreCase))
+        {
+            WeakFindings.Add(new SecurityFindingRowViewModel(finding));
+        }
+
+        foreach (var finding in report.Reused.OrderBy(f => f.Title, StringComparer.CurrentCultureIgnoreCase))
+        {
+            ReusedFindings.Add(new SecurityFindingRowViewModel(finding));
+        }
+
+        foreach (var finding in report.Old.OrderBy(f => f.Title, StringComparer.CurrentCultureIgnoreCase))
+        {
+            OldFindings.Add(new SecurityFindingRowViewModel(finding));
+        }
+
+        _auditedItems = report.AuditedItems;
+        NotifyAuditTextChanged();
+    }
+
+    private void NotifyAuditTextChanged()
+    {
+        OnPropertyChanged(nameof(HasWeakFindings));
+        OnPropertyChanged(nameof(HasReusedFindings));
+        OnPropertyChanged(nameof(HasOldFindings));
+        OnPropertyChanged(nameof(HasFindings));
+        OnPropertyChanged(nameof(HasNoPasswords));
+        OnPropertyChanged(nameof(ShowAuditClean));
+        OnPropertyChanged(nameof(WeakCountText));
+        OnPropertyChanged(nameof(ReusedCountText));
+        OnPropertyChanged(nameof(OldCountText));
+        OnPropertyChanged(nameof(AuditSummaryText));
+        OnPropertyChanged(nameof(AuditCoverageText));
+        AuditOldWindowText = Loc.Format(LocalizationKeys.Settings_AuditOldWindow, PasswordAudit.OldPasswordDays);
+        AuditBreachedText = Loc[LocalizationKeys.Settings_AuditBreachedNotChecked];
+    }
 
     private async Task LoadQuickUnlockAsync()
     {
