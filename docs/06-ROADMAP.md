@@ -60,7 +60,10 @@
       — `Arcon.Sync.OAuth`: S256 verifier/challenge (RFC 7636 vector), CSPRNG state checked with
       `FixedTimeEquals`, single-use code verifier, 127.0.0.1-only single-callback `TcpListener` (ADR 0008) and a
       custom-scheme builder for mobile; no client secret anywhere.
-- [ ] 4.2 ITokenStore on Windows/Android
+- [x] 4.2 ITokenStore on Windows/Android
+      — `ITokenStore` (opaque protected blobs, provider+vault scoped) with a DPAPI `WindowsDpapiTokenStore`
+      (one atomic file per provider, secure delete, no plaintext on disk, on-disk leak test), a fail-closed
+      `NullTokenStore` and an in-memory fake. The Android Keystore implementation ships with 3.2.
 - [ ] 4.3 SyncEngine + fake provider + conflict & breach-drill tests (docs/04 §7)
 - [ ] 4.4 OneDrive provider  4.5 Google Drive provider  4.6 Dropbox provider
 - [ ] 4.7 Sync UI, multi-provider redundancy, status/errors

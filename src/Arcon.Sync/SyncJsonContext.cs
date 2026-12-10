@@ -10,4 +10,5 @@ namespace Arcon.Sync;
     WriteIndented = false)]
 [JsonSerializable(typeof(OAuthTokens))]
 [JsonSerializable(typeof(TokenEndpointResponse))]
+[JsonSerializable(typeof(SyncState))]
 internal sealed partial class SyncJsonContext : JsonSerializerContext;
