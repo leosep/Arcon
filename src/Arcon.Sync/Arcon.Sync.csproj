@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Arcon.Sync</RootNamespace>
+    <AssemblyName>Arcon.Sync</AssemblyName>
+    <!-- No UI, no Avalonia: sync only moves opaque ciphertext and never sees plaintext item data. -->
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Already used by the desktop head for DPAPI; only the token store touches it. -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Arcon.Core\Arcon.Core.csproj" />
+    <ProjectReference Include="..\Arcon.Storage\Arcon.Storage.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsTestProject>true</IsTestProject>
+    <AssemblyName>Arcon.Sync.Tests</AssemblyName>
+    <RootNamespace>Arcon.Sync.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="FluentAssertions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Arcon.Sync\Arcon.Sync.csproj" />
+    <ProjectReference Include="..\..\src\Arcon.Storage\Arcon.Storage.csproj" />
+    <ProjectReference Include="..\..\src\Arcon.Core\Arcon.Core.csproj" />
+  </ItemGroup>
+</Project>

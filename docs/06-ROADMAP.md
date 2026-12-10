@@ -56,7 +56,10 @@
 - [ ] 3.5 Manual file sync (share/import encrypted vault via Android file picker)
 
 ## Phase 4 — Cloud sync
-- [ ] 4.1 OAuth PKCE helper (desktop loopback, mobile custom scheme / platform auth browser)
+- [x] 4.1 OAuth PKCE helper (desktop loopback, mobile custom scheme / platform auth browser)
+      — `Arcon.Sync.OAuth`: S256 verifier/challenge (RFC 7636 vector), CSPRNG state checked with
+      `FixedTimeEquals`, single-use code verifier, 127.0.0.1-only single-callback `TcpListener` (ADR 0008) and a
+      custom-scheme builder for mobile; no client secret anywhere.
 - [ ] 4.2 ITokenStore on Windows/Android
 - [ ] 4.3 SyncEngine + fake provider + conflict & breach-drill tests (docs/04 §7)
 - [ ] 4.4 OneDrive provider  4.5 Google Drive provider  4.6 Dropbox provider
