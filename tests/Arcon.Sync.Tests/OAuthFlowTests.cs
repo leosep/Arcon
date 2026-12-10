@@ -8,6 +8,8 @@ namespace Arcon.Sync.Tests;
 
 public sealed class OAuthFlowTests
 {
+    /// <summary>Mirrors <c>OAuthFlow.MaxTokenResponseBytes</c> (private by design).</summary>
+    private const int MaxBodyBytes = 64 * 1024;
     private const string AuthorizationEndpoint = "https://login.example.com/oauth2/v2.0/authorize";
     private const string TokenEndpoint = "https://login.example.com/oauth2/v2.0/token";
     private const string ClientId = "public-client-id";
@@ -327,6 +329,31 @@ public sealed class OAuthFlowTests
     }
 
     [Fact]
+    public async Task ExchangeCodeAsync_RejectsADeclaredOversizedBody_WithoutReadingIt()
+    {
+        var content = new RecordingContent((MaxBodyBytes + 1), declaresLength: true);
+        var flow = NewFlow(new StubHttpMessageHandler((_, _) => new HttpResponseMessage(HttpStatusCode.OK) { Content = content }));
+
+        var act = () => flow.ExchangeCodeAsync(TokenEndpoint, ClientId, RedirectUri, "code");
+        var error = (await act.Should().ThrowAsync<OAuthException>()).Which;
+
+        error.StatusCode.Should().Be(200);
+        content.Serialized.Should().BeFalse("the declared Content-Length is checked before the body is read");
+    }
+
+    [Fact]
+    public async Task ExchangeCodeAsync_AbortsAStreamedBodyAtTheCap()
+    {
+        var content = new RecordingContent(MaxBodyBytes * 4L, declaresLength: false);
+        var flow = NewFlow(new StubHttpMessageHandler((_, _) => new HttpResponseMessage(HttpStatusCode.OK) { Content = content }));
+
+        var act = () => flow.ExchangeCodeAsync(TokenEndpoint, ClientId, RedirectUri, "code");
+        await act.Should().ThrowAsync<OAuthException>("an unknown-length body must be cut at the cap");
+
+        content.Serialized.Should().BeTrue("an unknown-length body has to be streamed, but never past the cap");
+    }
+
+    [Fact]
     public void RedirectRules_AcceptLoopbackAndCustomSchemesOnly()
     {
         OAuthRedirect.IsAllowedRedirectUri("http://127.0.0.1:1234/callback").Should().BeTrue();
@@ -340,6 +367,45 @@ public sealed class OAuthFlowTests
 
         var bad = () => OAuthRedirect.BuildCustomSchemeRedirectUri("https");
         bad.Should().Throw<ArgumentException>();
+    }
+}
+
+/// <summary>
+/// A response body that can declare (or hide) its length and records whether anything tried to serialize it. Used to
+/// prove the token response is rejected before a hostile body is buffered.
+/// </summary>
+internal sealed class RecordingContent : HttpContent
+{
+    private readonly long _bytes;
+    private readonly bool _declaresLength;
+
+    public RecordingContent(long bytes, bool declaresLength)
+    {
+        _bytes = bytes;
+        _declaresLength = declaresLength;
+    }
+
+    public bool Serialized { get; private set; }
+
+    protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+    {
+        Serialized = true;
+        var chunk = new byte[4096];
+        var remaining = _bytes;
+        while (remaining > 0)
+        {
+            var count = (int)Math.Min(chunk.Length, remaining);
+            stream.Write(chunk, 0, count);
+            remaining -= count;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    protected override bool TryComputeLength(out long length)
+    {
+        length = _declaresLength ? _bytes : 0;
+        return _declaresLength;
     }
 }
 

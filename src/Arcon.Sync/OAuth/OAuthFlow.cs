@@ -259,14 +259,14 @@ public sealed class OAuthFlow
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
         using var response = await _httpClient
-            .SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken)
+            .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
 
-        var body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        var status = (int)response.StatusCode;
+        var body = await ReadBoundedBodyAsync(response.Content, status, cancellationToken).ConfigureAwait(false);
         try
         {
-            var status = (int)response.StatusCode;
-            if (body.Length is 0 or > MaxTokenResponseBytes)
+            if (body.Length == 0)
             {
                 throw new OAuthException(
                     Format($"The token endpoint returned an unusable response (HTTP {status})."),
@@ -330,6 +330,47 @@ public sealed class OAuthFlow
         {
             // The body carried the tokens; do not leave them around in a buffer longer than necessary.
             CryptographicOperations.ZeroMemory(body);
+        }
+    }
+
+    /// <summary>
+    /// Reads at most <see cref="MaxTokenResponseBytes"/> from the response. The declared length is checked before the
+    /// body is touched and the stream is abandoned the moment the cap is crossed, so a hostile or broken endpoint cannot
+    /// make the app buffer an unbounded body.
+    /// </summary>
+    private static async Task<byte[]> ReadBoundedBodyAsync(HttpContent content, int status, CancellationToken cancellationToken)
+    {
+        if (content.Headers.ContentLength is { } declared && declared > MaxTokenResponseBytes)
+        {
+            throw new OAuthException(
+                Format($"The token endpoint returned an unusable response (HTTP {status})."),
+                statusCode: status);
+        }
+
+        var chunk = new byte[8 * 1024];
+        try
+        {
+            using var buffer = new MemoryStream();
+            await using var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            while (true)
+            {
+                var read = await stream.ReadAsync(chunk.AsMemory(), cancellationToken).ConfigureAwait(false);
+                if (read == 0) break;
+                if (buffer.Length + read > MaxTokenResponseBytes)
+                {
+                    throw new OAuthException(
+                        Format($"The token endpoint returned an unusable response (HTTP {status})."),
+                        statusCode: status);
+                }
+
+                await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+            }
+
+            return buffer.ToArray();
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(chunk);
         }
     }
 
