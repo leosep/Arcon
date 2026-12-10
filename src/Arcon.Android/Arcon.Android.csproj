@@ -18,7 +18,8 @@
     <AndroidLinkMode>None</AndroidLinkMode>
 
     <ApplicationTitle>Arcón</ApplicationTitle>
-    <ApplicationIcon>Resources\mipmap-xxxhdpi\icon.png</ApplicationIcon>
+    <!-- The launcher icon comes from the manifest (@mipmap/icon). Do not set ApplicationIcon: MSBuild turns it into a
+         Win32 icon resource, which fails on Android with "Icon stream is not in the expected format" (CS7065). -->
     <AndroidUseAapt2>true</AndroidUseAapt2>
   </PropertyGroup>
 
