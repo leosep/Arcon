@@ -71,6 +71,9 @@
       conflict/412 drills are automated in `tests/Arcon.Sync.Tests` against an in-memory provider.
 - [ ] 4.4 OneDrive provider  4.5 Google Drive provider  4.6 Dropbox provider
 - [ ] 4.7 Sync UI, multi-provider redundancy, status/errors
+      — must also handle re-keying: changing the master password (or rotating the Secret Key / Vault Key) rewrites the
+      header, and the engine refuses to merge a remote whose header hash differs from the local one, so the UI has to
+      re-upload the container (full resync) instead of syncing after such a change.
 - [ ] 4.8 docs/OAUTH-SETUP.md with step-by-step provider app registration
       — first version written (`docs/OAUTH-SETUP.md`, PKCE, no client secret, least-privilege scopes); it stays open
       until the first real provider is registered against it.
