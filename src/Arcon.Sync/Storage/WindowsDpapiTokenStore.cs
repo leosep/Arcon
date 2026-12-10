@@ -36,7 +36,18 @@ public sealed class WindowsDpapiTokenStore : ITokenStore
     public async Task SaveAsync(string providerId, string? vaultId, ReadOnlyMemory<byte> payload, CancellationToken cancellationToken = default)
     {
         System.IO.Directory.CreateDirectory(_directory);
-        var protectedBytes = ProtectedData.Protect(payload.ToArray(), Entropy, DataProtectionScope.CurrentUser);
+        var plain = payload.ToArray();
+        byte[] protectedBytes;
+        try
+        {
+            protectedBytes = ProtectedData.Protect(plain, Entropy, DataProtectionScope.CurrentUser);
+        }
+        finally
+        {
+            // DPAPI leaves this ordinary copy of the token JSON behind; zero it (AGENTS.md rule 3).
+            CryptographicOperations.ZeroMemory(plain);
+        }
+
         try
         {
             await _store.WriteAtomicAsync(PathFor(providerId, vaultId), protectedBytes, cancellationToken).ConfigureAwait(false);

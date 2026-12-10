@@ -113,13 +113,24 @@ public sealed class InMemorySyncStateStore : ISyncStateStore
 }
 
 /// <summary>
+/// Creates the namespace used for the sync state inside <see cref="ITokenStore"/>. Every character must survive
+/// <c>WindowsDpapiTokenStore.ValidateKeyPart</c> (letters, digits, '-', '_' and '.'), otherwise the composed store throws
+/// on every call and rollback protection silently disappears.
+/// </summary>
+public static class SyncStateKey
+{
+    public const string ProviderPrefix = "syncstate.";
+
+    /// <summary>Provider id used as the token-store key for a vault's sync state.</summary>
+    public static string For(string providerId) => ProviderPrefix + providerId;
+}
+
+/// <summary>
 /// Stores <see cref="SyncState"/> as an opaque blob in <see cref="ITokenStore"/> (DPAPI on Windows), under a reserved
 /// key namespace so it can never overwrite an OAuth token for the same provider.
 /// </summary>
 public sealed class TokenStoreSyncStateStore : ISyncStateStore
 {
-    private const string ProviderPrefix = "sync-state:";
-
     private readonly ITokenStore _tokens;
 
     public TokenStoreSyncStateStore(ITokenStore tokens)
@@ -133,7 +144,7 @@ public sealed class TokenStoreSyncStateStore : ISyncStateStore
         ArgumentException.ThrowIfNullOrEmpty(providerId);
         ArgumentException.ThrowIfNullOrEmpty(vaultId);
 
-        var bytes = await _tokens.LoadAsync(ProviderPrefix + providerId, vaultId, cancellationToken).ConfigureAwait(false);
+        var bytes = await _tokens.LoadAsync(SyncStateKey.For(providerId), vaultId, cancellationToken).ConfigureAwait(false);
         if (bytes is null) return null;
 
         try
@@ -163,7 +174,7 @@ public sealed class TokenStoreSyncStateStore : ISyncStateStore
         var bytes = JsonSerializer.SerializeToUtf8Bytes(state, SyncJsonContext.Default.SyncState);
         try
         {
-            await _tokens.SaveAsync(ProviderPrefix + providerId, vaultId, bytes, cancellationToken).ConfigureAwait(false);
+            await _tokens.SaveAsync(SyncStateKey.For(providerId), vaultId, bytes, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -175,6 +186,6 @@ public sealed class TokenStoreSyncStateStore : ISyncStateStore
     {
         ArgumentException.ThrowIfNullOrEmpty(providerId);
         ArgumentException.ThrowIfNullOrEmpty(vaultId);
-        return _tokens.DeleteAsync(ProviderPrefix + providerId, vaultId, cancellationToken);
+        return _tokens.DeleteAsync(SyncStateKey.For(providerId), vaultId, cancellationToken);
     }
 }

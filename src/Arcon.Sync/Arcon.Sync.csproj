@@ -8,6 +8,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The test project drives the raw loopback listener and the in-memory token store; neither is public. -->
+    <InternalsVisibleTo Include="Arcon.Sync.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Already used by the desktop head for DPAPI; only the token store touches it. -->
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
   </ItemGroup>

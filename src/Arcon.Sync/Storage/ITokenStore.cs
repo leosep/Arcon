@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using Arcon.Core;
 
 namespace Arcon.Sync;
@@ -30,16 +31,18 @@ public sealed class TokenStoreException : ArconException
 }
 
 /// <summary>
-/// Test/diagnostic store that keeps blobs in memory only. It is deliberately not usable from a production composition
-/// root: tokens must survive a restart through the OS keystore.
+/// Test-only store that keeps blobs in memory only. It is <c>internal</c> on purpose: it must not be reachable from a
+/// production composition root, where tokens have to survive a restart through the OS keystore. The test project sees it
+/// through <c>InternalsVisibleTo</c>.
 /// </summary>
-public sealed class InMemoryTokenStore : ITokenStore
+internal sealed class InMemoryTokenStore : ITokenStore
 {
     private readonly ConcurrentDictionary<(string Provider, string? Vault), byte[]> _values = new();
 
     public Task SaveAsync(string providerId, string? vaultId, ReadOnlyMemory<byte> payload, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(providerId);
+        if (_values.TryRemove((providerId, vaultId), out var replaced)) CryptographicOperations.ZeroMemory(replaced);
         _values[(providerId, vaultId)] = payload.ToArray();
         return Task.CompletedTask;
     }
@@ -53,7 +56,7 @@ public sealed class InMemoryTokenStore : ITokenStore
     public Task DeleteAsync(string providerId, string? vaultId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(providerId);
-        _values.TryRemove((providerId, vaultId), out _);
+        if (_values.TryRemove((providerId, vaultId), out var removed)) CryptographicOperations.ZeroMemory(removed);
         return Task.CompletedTask;
     }
 

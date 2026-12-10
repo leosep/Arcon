@@ -183,7 +183,7 @@ public sealed class TokenStoreTests : IDisposable
         var tokens = new InMemoryTokenStore();
         var store = new TokenStoreSyncStateStore(tokens);
         await tokens.SaveAsync(
-            "sync-state:" + ProviderId,
+            SyncStateKey.For(ProviderId),
             VaultId,
             JsonSerializer.SerializeToUtf8Bytes(new SyncState
             {
@@ -207,7 +207,7 @@ public sealed class TokenStoreTests : IDisposable
             LastRevision = 1,
             LastManifestHash = "not-a-hash",
         });
-        await tokens.SaveAsync("sync-state:" + ProviderId, VaultId, tampered);
+        await tokens.SaveAsync(SyncStateKey.For(ProviderId), VaultId, tampered);
 
         var act = () => store.LoadAsync(ProviderId, VaultId);
         await act.Should().ThrowAsync<TokenStoreException>();
@@ -219,8 +219,50 @@ public sealed class TokenStoreTests : IDisposable
         var tokens = new InMemoryTokenStore();
         await new TokenStoreSyncStateStore(tokens).SaveAsync(ProviderId, VaultId, new SyncState { VaultId = VaultId });
 
-        tokens.Contains("sync-state:" + ProviderId, VaultId).Should().BeTrue();
+        tokens.Contains(SyncStateKey.For(ProviderId), VaultId).Should().BeTrue();
         tokens.Contains(ProviderId, VaultId).Should().BeFalse("the state must not overwrite an OAuth token");
+    }
+
+    [Fact]
+    public void SyncStateKey_IsLegalForTheWindowsTokenStoreWhitelist()
+    {
+        // Regression for the composition bug: ':' made WindowsDpapiTokenStore reject every state key, so the rollback
+        // marker could never be written on the only platform with a real store.
+        var key = SyncStateKey.For(ProviderId);
+        key.Length.Should().BeLessThanOrEqualTo(64);
+        key.Should().MatchRegex("^[A-Za-z0-9._-]+$");
+    }
+
+    [Fact]
+    public async Task TokenStoreSyncStateStore_RoundTripsOverTheRealDpapiStore()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        // The shipped composition, not a fake: this used to throw ArgumentException on the ':' in the key.
+        var stateStore = new TokenStoreSyncStateStore(new WindowsDpapiTokenStore(_directory));
+        var state = new SyncState
+        {
+            VaultId = VaultId,
+            LastRevision = 9,
+            LastManifestHash = new string('c', 64),
+            LastETag = "etag-9",
+            DeviceId = "0123456789abcdef",
+            LastSyncedAt = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero),
+        };
+
+        await stateStore.SaveAsync(ProviderId, VaultId, state);
+        Directory.GetFiles(_directory).Should().ContainSingle("the state is one protected blob");
+
+        var loaded = await stateStore.LoadAsync(ProviderId, VaultId);
+        loaded.Should().NotBeNull();
+        loaded!.LastRevision.Should().Be(9);
+        loaded.LastManifestHash.Should().Be(new string('c', 64));
+        loaded.LastETag.Should().Be("etag-9");
+        loaded.DeviceId.Should().Be("0123456789abcdef");
+
+        await stateStore.DeleteAsync(ProviderId, VaultId);
+        (await stateStore.LoadAsync(ProviderId, VaultId)).Should().BeNull("a deleted state file means no marker");
+        Directory.GetFiles(_directory).Should().BeEmpty();
     }
 }
 
