@@ -20,4 +20,9 @@
     <ProjectReference Include="..\..\src\Arcon.Core\Arcon.Core.csproj" />
     <ProjectReference Include="..\..\src\Arcon.Storage\Arcon.Storage.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- The localization test scans the real XAML and language files, so it needs the repository root. -->
+    <AssemblyMetadata Include="RepoRoot" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..'))" />
+  </ItemGroup>
 </Project>

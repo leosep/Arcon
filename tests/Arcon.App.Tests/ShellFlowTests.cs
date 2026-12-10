@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Arcon.App.Localization;
 using Arcon.App.Services;
 using Arcon.App.ViewModels;
 using Arcon.App.Views;
@@ -293,6 +294,9 @@ public sealed class ShellFlowTests
     {
         public TestEnvironment()
         {
+            // Every assertion in these tests is written in English; the app language is global state.
+            Localizer.Instance.SetCulture(Localizer.English);
+
             Root = Path.Combine(Path.GetTempPath(), "arcon-app-test-" + Guid.NewGuid().ToString("N"));
             Paths = new AppPaths(Root);
             Paths.EnsureCreated();
