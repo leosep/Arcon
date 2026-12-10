@@ -15,14 +15,17 @@ Agent: list every platform-specific code path here that could not be run locally
 | iOS head | Does not exist yet (ADR 0004). Keychain, LocalAuthentication, credential provider, privacy screen pending. | Roadmap 5.2. |
 | `.github/workflows/ci.yml` | Removed. There is no CI: nothing is built or published automatically (ADR 0007). The local gates are `dotnet build`, `dotnet test`, `dotnet list package --vulnerable` and an installer install/uninstall smoke test. | Run the four commands before shipping a build. |
 | `src/Arcon.App/Views/*.axaml` | Layout verified only at desktop sizes in a headless test (views construct and bind). Phone-sized responsive layout (docs/00 §4) is not implemented yet. | Phase 3.1: run on an Android phone, check the 200/300/* grid collapses. |
+| `src/Arcon.App/Localization/TrExtension.cs` | The localized text of every view is a `Binding` created in code against `Localizer.Instance["Key"]` (ADR 0008). Verified on Windows and in headless Avalonia only; Avalonia's reflection-style path binding and the Spanish labels have not been exercised on an AOT iOS build or a small phone screen. | iOS head (roadmap 5.2): open every screen, switch to Español, confirm no `[Key]` text, no truncated labels and no binding errors in the log. Android: same with a 360 dp wide window. |
+| `src/Arcon.App/Localization/es.json` | Spanish copy is natural neutral Spanish written by the agent, not reviewed by a native speaker; long strings (Settings hints, Emergency Kit) may wrap differently than the English layout. | Native review before release; check the Settings screen and the printed Emergency Kit in Español. |
 | Argon2id calibration (`KdfCalibrator`) | Target 650 ms measured on this dev machine with the desktop baseline (256 MiB). Mobile defaults (64 MiB, p=2) are untested. | Roadmap 3.4: measure unlock time on the target phone, keep ≥ floors. |
 
 ## Verified
 
 * Core crypto/vault/merge/import/URL matching: 126 tests (RFC 5869, NIST GCM, independently recomputed Argon2id vectors, tamper matrix).
 * Storage: 14 tests (round-trip, replay/rollback, tamper, plaintext-leak scan over every file in the vault folder).
-* App: 9 headless Avalonia tests (setup → save → lock → unlock, missing Secret Key, search scope, master password change,
-  every XAML view loads).
+* App: 24 headless Avalonia tests (setup → save → lock → unlock, missing Secret Key, search scope, master password change,
+  every XAML view loads, localization contract: en/es key-set equality, key coverage for C# and XAML, no hardcoded view
+  text, culture switch re-reads the UI, Emergency Kit in both languages).
 * Manual smoke run of `Arcon.Desktop` on Windows 10: starts, shows setup screen, no crash.
 * Windows packaging (ADR 0007): `scripts/build-installer.ps1` produced a 44.8 MB portable zip and a 33.7 MB setup; the
   published build starts from a clean folder, a silent per-user install (`/VERYSILENT /DIR=…`) succeeds, the installed

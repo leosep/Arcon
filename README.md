@@ -3,9 +3,9 @@
 A zero-knowledge, offline-first password manager in C# / .NET 10 with Avalonia UI (Windows, macOS, Linux, Android, iOS from
 one codebase). Cloud sync is optional and always end-to-end encrypted: providers only ever store opaque ciphertext.
 
-> Status: **pre-release**. Core crypto, the vault format, local storage and the Windows desktop app are implemented and
-> tested; import/export works. Cloud sync, Android/iOS heads, the browser extension, Windows Hello quick unlock and
-> localization are not built yet.
+> Status: **pre-release**. Core crypto, the vault format, local storage, the Windows desktop app and en/es localization are
+> implemented and tested; import/export works. Cloud sync, Android/iOS heads, the browser extension and Windows Hello
+> quick unlock are not built yet.
 > See [docs/06-ROADMAP.md](docs/06-ROADMAP.md) and [docs/KNOWN-UNVERIFIED.md](docs/KNOWN-UNVERIFIED.md).
 
 ## Download
@@ -86,7 +86,7 @@ recovery escrow — if the master password and the Secret Key are both lost, the
 | `src/Arcon.Storage` | Atomic file store, vault repository, rolling backups, rollback metadata |
 | `src/Arcon.App` | Avalonia shared UI: views, view models, services, theme |
 | `src/Arcon.Desktop` | Windows/macOS/Linux head (DPAPI metadata protection) |
-| `tests/` | Core (126), Storage (14) and headless App (9) tests |
+| `tests/` | Core (126), Storage (14) and headless App (24) tests |
 | `tools/Arcon.Screenshots` | Renders the README screenshots from the real views (headless Avalonia + Skia, not in the solution) |
 | `installer/arcon.iss` | Inno Setup script for the per-user Windows installer |
 | `scripts/build-installer.ps1` | Local build of the portable zip and the installer (no CI/CD) |
@@ -153,6 +153,8 @@ Good to know:
 * Auto-lock after inactivity (default 1 minute) and on demand; locking zeroes the derived keys and drops the decrypted
   document.
 * Change the master password (re-wraps the vault key, no item re-encryption), regenerate the Emergency Kit, inspect backups.
+* Switch the interface between English and Spanish in Settings (or follow the operating system); the change applies at once
+  and is remembered on this device. Core error text is mapped by exception type, so no English leaks into a Spanish screen.
 
 ## Tests
 
@@ -166,7 +168,8 @@ dotnet test Arcon.sln
 * `Arcon.Storage.Tests` — round-trip, rolling backups, replay/rollback detection, tamper rejection, corrupt metadata,
   plaintext-leak scan, device-id stability.
 * `Arcon.App.Tests` — headless Avalonia: setup → save → lock → unlock, missing Secret Key, search scope, master password
-  change, import (Bitwarden JSON + CSV), encrypted export, all XAML views load.
+  change, import (Bitwarden JSON + CSV), encrypted export, all XAML views load, and the localization contract (identical
+  en/es key sets, every key used from C# or XAML exists, no hardcoded text in views, culture switching re-reads the UI).
 
 This repository has **no CI**: there is no GitHub Actions workflow, nothing is built or published automatically. Before
 handing out a build, run the local gates and the installer smoke test from the section above:

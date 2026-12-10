@@ -29,8 +29,9 @@
 
 ## Phase 2 — Local storage & Desktop app (Windows)
 - [x] 2.1 Atomic file store, rolling encrypted backups
-- [ ] 2.2 DI composition, navigation, theme, localization (en/es)
-      — composition, navigation and theme are done; en/es localization is still pending (all strings are English literals).
+- [x] 2.2 DI composition, navigation, theme, localization (en/es)
+      — en/es implemented with embedded JSON maps, `{loc:Tr}` bindings and an immediate language switcher (ADR 0008).
+        Core stays English; the UI maps exception types and enums to text. Import-parser warnings stay English.
 - [x] 2.3 Create vault + Emergency Kit PDF + Unlock screens  (kit is printable HTML — ADR 0005)
 - [x] 2.4 Vault list/search/detail/edit, generator UI, TOTP UI
 - [x] 2.5 Auto-lock, clipboard clear, session lifecycle
