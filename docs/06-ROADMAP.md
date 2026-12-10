@@ -64,10 +64,16 @@
       — `ITokenStore` (opaque protected blobs, provider+vault scoped) with a DPAPI `WindowsDpapiTokenStore`
       (one atomic file per provider, secure delete, no plaintext on disk, on-disk leak test), a fail-closed
       `NullTokenStore` and an in-memory fake. The Android Keystore implementation ships with 3.2.
-- [ ] 4.3 SyncEngine + fake provider + conflict & breach-drill tests (docs/04 §7)
+- [x] 4.3 SyncEngine + fake provider + conflict & breach-drill tests (docs/04 §7)
+      — single-file engine per docs/04 §5 (ETag no-op, authenticated download, three-way HLC merge, revision+1 with
+      prev-hash chaining, atomic local write, `If-Match` upload, max 5 retries with CSPRNG-jittered backoff via an
+      injected delay, `last_seen_revision` recorded only after a verified sync); all §7 breach drills and the
+      conflict/412 drills are automated in `tests/Arcon.Sync.Tests` against an in-memory provider.
 - [ ] 4.4 OneDrive provider  4.5 Google Drive provider  4.6 Dropbox provider
 - [ ] 4.7 Sync UI, multi-provider redundancy, status/errors
 - [ ] 4.8 docs/OAUTH-SETUP.md with step-by-step provider app registration
+      — first version written (`docs/OAUTH-SETUP.md`, PKCE, no client secret, least-privilege scopes); it stays open
+      until the first real provider is registered against it.
 
 ## Phase 5 — macOS & iOS (build in CI, verify via TestFlight/borrowed Mac)
 - [ ] 5.1 macOS desktop build in CI, Keychain/LocalAuthentication services
