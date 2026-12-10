@@ -50,11 +50,22 @@ File names carry no meaning (use vault_id random hex). No plaintext names like "
 3. Three-way merge by item_id using Hybrid Logical Clock (HLC): newest `modified_hlc` wins per item;
    tombstone wins if its HLC is newer than the item's; ties broken by device_id lexicographic. Never merge inside an item
    payload automatically except for append-only fields (history); if both sides edited the same item within a window, keep
-   winner and store the loser as a history entry + flag "conflict" in UI.
+   winner and store the loser as a history entry + flag "conflict" in UI (what exactly is preserved: ADR 0010).
 4. Produce new manifest (revision+1, prev_hash). Write local atomically, then upload with `If-Match` etag.
    On 412/conflict -> re-download and repeat (max 5, exponential backoff + jitter).
 5. Update `last_seen_revision` in secure storage.
 Multiple providers: treat each as a replica; after merge push to all; verify each by re-download hash on schedule.
+
+Notes on the limits of step 5 (implemented in roadmap 4.3):
+
+* Rollback protection starts from the first sync this device *verified*. On a first sync, or after the state file was
+  deleted, the newest remote revision is accepted and remembered without anything to compare it against, so that case
+  rests on the user confirming the cloud copy is theirs; the keystore protecting the state file does not by itself prove
+  the remote is the latest. From then on a replay is refused (`RollbackDetectedException`).
+* A remote container whose header hash differs from the local one has been re-keyed (master-password change, Secret Key
+  or Vault Key rotation, docs/03 §2). It is **refused**, not merged, with `VaultReKeyedException`. Recovering needs the
+  explicit `SyncEngine.ReplaceRemoteWithLocalAsync` (`If-Match`, resets the rollback marker) after the user confirmed
+  which copy to keep.
 
 ## 6. Triggers
 On unlock, on item save (debounced 3 s), periodic when foreground (5 min), manual "Sync now", on network regained.

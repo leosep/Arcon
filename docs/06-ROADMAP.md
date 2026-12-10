@@ -58,8 +58,10 @@
 ## Phase 4 — Cloud sync
 - [x] 4.1 OAuth PKCE helper (desktop loopback, mobile custom scheme / platform auth browser)
       — `Arcon.Sync.OAuth`: S256 verifier/challenge (RFC 7636 vector), CSPRNG state checked with
-      `FixedTimeEquals`, single-use code verifier, 127.0.0.1-only single-callback `TcpListener` (ADR 0009) and a
-      custom-scheme builder for mobile; no client secret anywhere.
+      `FixedTimeEquals` and consumed on the first successful validation, single-use code verifier, 127.0.0.1-only
+      single-callback `TcpListener` with per-connection and per-flow deadlines (ADR 0009), https-only endpoints, and a
+      custom-scheme builder for mobile; the raw redirect result is internal, so only `OAuthFlow.WaitForCallbackAsync`
+      exposes a validated code. No client secret anywhere.
 - [x] 4.2 ITokenStore on Windows/Android
       — `ITokenStore` (opaque protected blobs, provider+vault scoped) with a DPAPI `WindowsDpapiTokenStore`
       (one atomic file per provider, secure delete, no plaintext on disk, on-disk leak test), a fail-closed
@@ -68,12 +70,16 @@
       — single-file engine per docs/04 §5 (ETag no-op, authenticated download, three-way HLC merge, revision+1 with
       prev-hash chaining, atomic local write, `If-Match` upload, max 5 retries with CSPRNG-jittered backoff via an
       injected delay, `last_seen_revision` recorded only after a verified sync); all §7 breach drills and the
-      conflict/412 drills are automated in `tests/Arcon.Sync.Tests` against an in-memory provider.
+      conflict/412 drills are automated in `tests/Arcon.Sync.Tests` against an in-memory provider. Conflicts are reported
+      per item (`SyncConflictInfo`, ADR 0010), a re-keyed remote is `VaultReKeyedException` with an explicit
+      `ReplaceRemoteWithLocalAsync` recovery, and a local save that races a sync fails closed (`LocalVaultChangedException`).
 - [ ] 4.4 OneDrive provider  4.5 Google Drive provider  4.6 Dropbox provider
 - [ ] 4.7 Sync UI, multi-provider redundancy, status/errors
       — must also handle re-keying: changing the master password (or rotating the Secret Key / Vault Key) rewrites the
-      header, and the engine refuses to merge a remote whose header hash differs from the local one, so the UI has to
-      re-upload the container (full resync) instead of syncing after such a change.
+      header, so every other device gets `VaultReKeyedException`; the UI has to ask which copy wins and then call
+      `SyncEngine.ReplaceRemoteWithLocalAsync` (or adopt the re-keyed remote) instead of retrying the normal sync.
+      It must also show `SyncOutcome.Conflicts` (titles are secret: in-app only) and surface `LocalVaultChangedException`
+      as "your edit was kept, sync again".
 - [ ] 4.8 docs/OAUTH-SETUP.md with step-by-step provider app registration
       — first version written (`docs/OAUTH-SETUP.md`, PKCE, no client secret, least-privilege scopes); it stays open
       until the first real provider is registered against it.

@@ -1,7 +1,7 @@
 # OAuth app registration (OneDrive, Google Drive, Dropbox)
 
 Arcon is a **public OAuth client**: it uses the authorization-code flow with **PKCE (S256)** and never holds a client
-secret (AGENTS.md rule 10, docs/02 T9). The client ids below are public values and may be shipped in the app; a client
+secret (docs/04 §3, docs/02 T9). The client ids below are public values and may be shipped in the app; a client
 *secret* must never be added to the app, the repo or the build.
 
 Everything a provider needs is created by the developer once, per provider, and then filled into the provider class
@@ -14,8 +14,11 @@ tested (roadmap 4.1), and tokens are stored only in the OS-protected token store
 |---|---|
 | Least-privilege scope: app folder / app data only, never whole-drive | docs/04 §3 |
 | Redirect: desktop = `http://127.0.0.1:<ephemeral port>/callback`, mobile = custom scheme (`arcon://oauth/callback`) | ADR 0009 |
-| `state` is CSPRNG-generated and compared with `CryptographicOperations.FixedTimeEquals`, single-use | `OAuthFlow.ValidateCallback` |
+| `state` is CSPRNG-generated and compared with `CryptographicOperations.FixedTimeEquals`; one callback only | `OAuthFlow.ValidateCallback`, consumed on validation |
+| Desktop: `OAuthFlow.WaitForCallbackAsync(listener)` is the only public way to obtain the code — it validates `state` itself; the raw listener result is internal | `OAuthFlow`, `LoopbackOAuthListener` |
 | Code verifier is single-use; a failed exchange restarts the flow | `OAuthFlow.ExchangeCodeAsync` |
+| Endpoints must be `https`; the plain-http loopback exemption is opt-in for local contract tests only | `OAuthRedirect.IsAllowedEndpoint`, `OAuthFlow` ctor |
+| Token responses are capped (declared length checked first, then streamed with a 64 KiB cap) | `OAuthFlow.ReadBoundedBodyAsync` |
 | No `client_secret` anywhere, including token requests | `OAuthFlowTests` asserts the form never contains it |
 | Access tokens are short-lived; refresh tokens live only in `ITokenStore` (DPAPI / Keychain / Keystore) | `WindowsDpapiTokenStore` |
 | "Forget connection" revokes the token and deletes the protected blob | `ISyncProvider.SignOutAsync` (4.4–4.6) |
@@ -23,6 +26,9 @@ tested (roadmap 4.1), and tokens are stored only in the OS-protected token store
 Ports are ephemeral: register the loopback redirect with **any port** where the provider supports it, otherwise register a
 small fixed range and let the listener report the real port. Microsoft and Google both allow any loopback port for
 public/native clients; Dropbox requires the exact redirect URI, so pick one fixed port per platform build there.
+
+The Windows token directory (`WindowsDpapiTokenStore`) inherits the user-profile ACL; before shipping a provider, create it
+with an owner-only ACL as recommended in docs/KNOWN-UNVERIFIED.md (not hardened in code yet).
 
 ## OneDrive (Microsoft Graph)
 
@@ -80,7 +86,7 @@ public/native clients; Dropbox requires the exact redirect URI, so pick one fixe
 
 | Item | State |
 |---|---|
-| PKCE helper + loopback listener + custom scheme builder (4.1) | implemented, 36 tests |
+| PKCE helper + loopback listener + custom scheme builder (4.1) | implemented, 46 tests |
 | OS-protected token store (Windows DPAPI, 4.2) | implemented; Android Keystore and Apple Keychain pending 3.2 / 5.2 |
 | OneDrive / Google Drive / Dropbox providers (4.4–4.6) | **not implemented yet** — this document is the input for them |
 | Sync UI and multi-provider redundancy (4.7) | not implemented yet |
