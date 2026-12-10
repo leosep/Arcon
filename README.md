@@ -172,12 +172,26 @@ dotnet test Arcon.sln
   en/es key sets, every key used from C# or XAML exists, no hardcoded text in views, culture switching re-reads the UI).
 
 This repository has **no CI**: there is no GitHub Actions workflow, nothing is built or published automatically. Before
-handing out a build, run the local gates and the installer smoke test from the section above:
+handing out a build, run the local gates:
 
 ```powershell
-dotnet build Arcon.sln
-dotnet test Arcon.sln
-dotnet list Arcon.sln package --vulnerable --include-transitive
+powershell -ExecutionPolicy Bypass -File scripts\qa-smoke.ps1 -Installer
+```
+
+That script builds, runs every test, audits packages, then starts the app in an isolated profile to check it opens, writes
+only the expected files and makes no outbound connection, and finishes with a silent install → start → uninstall cycle.
+
+## Manual QA
+
+Automated tests do not see the installer wizard, the real clipboard, focus order, a screen reader, 150 % scaling or a
+phone. [`docs/08-MANUAL-QA.md`](docs/08-MANUAL-QA.md) is the human release gate: numbered cases with a severity (P0 blocks
+a release), expected results and a result template. Record every pass in `docs/qa/<date>-<version>.md`; `NOT-RUN` is an
+honest result, PASS on a platform you never touched is not.
+
+Both the smoke script and QA itself run against an isolated data root so they never touch a real vault:
+
+```powershell
+$env:ARCON_HOME = "$env:TEMP\arcon-qa"   # Arcon uses this instead of %APPDATA%\Arcon
 ```
 
 ## Honest limitations
