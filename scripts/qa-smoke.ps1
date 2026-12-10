@@ -97,10 +97,10 @@ function Stop-Quietly {
 }
 
 function Start-Arcon {
-    param([string]$Exe, [string]$Home, [int]$TimeoutSeconds = 30)
+    param([string]$Exe, [string]$DataRoot, [int]$TimeoutSeconds = 30)
 
     $previous = $env:ARCON_HOME
-    $env:ARCON_HOME = $Home
+    $env:ARCON_HOME = $DataRoot
     try {
         $process = Start-Process -FilePath $Exe -PassThru
     }
@@ -143,11 +143,14 @@ if (-not $SkipBuild) {
 
 if (-not $SkipTests) {
     $output = & $dotnet test $solution --no-build 2>&1 | Out-String
-    $failed = $null
-    $passed = $null
-    if ($output -match 'Failed:\s+(\d+)') { $failed = [int]$Matches[1] }
-    if ($output -match 'Passed:\s+(\d+)') { $passed = [int]$Matches[1] }
-    if ($LASTEXITCODE -ne 0 -or $null -eq $failed -or $failed -ne 0) {
+    # One summary line per test project: add them up instead of trusting the first one.
+    $failed = 0
+    $passed = 0
+    foreach ($match in [regex]::Matches($output, 'Failed:\s+(\d+),\s+Passed:\s+(\d+)')) {
+        $failed += [int]$match.Groups[1].Value
+        $passed += [int]$match.Groups[2].Value
+    }
+    if ($LASTEXITCODE -ne 0 -or $failed -ne 0 -or $passed -eq 0) {
         Add-Result 'S2' 'dotnet test' 'FAIL' "failed=$failed passed=$passed"
     }
     else {
@@ -174,17 +177,24 @@ Write-Host "profile: $profile" -ForegroundColor Cyan
 
 $published = Join-Path $root 'artifacts/publish/win-x64/Arcon.exe'
 $debug = Join-Path $root 'src/Arcon.Desktop/bin/Debug/net10.0/Arcon.exe'
-$exe = if (Test-Path $published) { $published } else { $debug }
+
+# Test the newest binary: a stale artefacts/publish folder must not shadow the build that was just made.
+$exe = $debug
+$label = 'Debug build (bin/Debug)'
+if ((Test-Path $published) -and ((Get-Item $published).LastWriteTime -gt (Get-Item $debug -ErrorAction SilentlyContinue).LastWriteTime)) {
+    $exe = $published
+    $label = 'published build (artifacts/publish)'
+}
 
 if (-not (Test-Path $exe)) {
     Add-Result 'S4' 'app launch' 'SKIP' 'no Arcon.exe: build first (or run scripts/build-installer.ps1)'
 }
 else {
-    Add-Result 'S4' 'build under test' 'PASS' (Split-Path -Leaf (Split-Path -Parent (Split-Path -Parent $exe)))
+    Add-Result 'S4' 'build under test' 'PASS' $label
 
     $process = $null
     try {
-        $process = Start-Arcon -Exe $exe -Home $profile
+        $process = Start-Arcon -Exe $exe -DataRoot $profile
         if ($process.HasExited) {
             Add-Result 'S5' 'app starts' 'FAIL' "exited with $($process.ExitCode)"
         }
@@ -299,7 +309,7 @@ if ($Installer) {
                     $uninstaller = Join-Path $installDir 'unins000.exe'
                     $proc = $null
                     try {
-                        $proc = Start-Arcon -Exe $installed -Home $profile
+                        $proc = Start-Arcon -Exe $installed -DataRoot $profile
                         $started = -not $proc.HasExited -and $proc.MainWindowHandle -ne [IntPtr]::Zero
                     }
                     catch {
