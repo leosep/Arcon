@@ -21,6 +21,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Localization maps are embedded with a stable name the Localizer loads from the assembly. -->
+    <EmbeddedResource Include="Localization\en.json" LogicalName="Arcon.App.Localization.en.json" />
+    <EmbeddedResource Include="Localization\es.json" LogicalName="Arcon.App.Localization.es.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Arcon.Core\Arcon.Core.csproj" />
     <ProjectReference Include="..\Arcon.Storage\Arcon.Storage.csproj" />
   </ItemGroup>
