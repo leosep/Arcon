@@ -53,6 +53,20 @@ public sealed class LoopbackOAuthListener : IDisposable
     /// <summary>Bound port, available after <see cref="Start"/>.</summary>
     public int Port { get; private set; }
 
+    /// <summary>
+    /// The address actually bound, available after <see cref="Start"/>. Exists so a test can prove the socket is on
+    /// 127.0.0.1 and not on <c>0.0.0.0</c>: the latter would hand the authorization code (and the CSRF-relevant
+    /// <c>state</c>) to anyone on the same network.
+    /// </summary>
+    internal IPEndPoint LocalEndPoint
+    {
+        get
+        {
+            if (!_started) throw new InvalidOperationException("Start the listener before reading its endpoint.");
+            return (IPEndPoint)_listener.LocalEndpoint;
+        }
+    }
+
     /// <summary>The redirect URI to register with the provider for this one flow.</summary>
     public string RedirectUri
     {

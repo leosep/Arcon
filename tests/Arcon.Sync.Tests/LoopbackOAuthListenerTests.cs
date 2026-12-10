@@ -37,6 +37,40 @@ public sealed class LoopbackOAuthListenerTests
     }
 
     [Fact]
+    public void Listener_BindsTheLoopbackAddressOnly()
+    {
+        using var listener = new LoopbackOAuthListener(TimeSpan.FromSeconds(10));
+        listener.Start();
+
+        // The previous test asserted the *string* in RedirectUri, which is built from a constant and would stay green
+        // if the socket were bound to 0.0.0.0. Read the real endpoint instead.
+        var endpoint = listener.LocalEndPoint;
+        endpoint.AddressFamily.Should().Be(AddressFamily.InterNetwork);
+        endpoint.Address.Should().Be(IPAddress.Loopback, "binding any other address would expose the code on the LAN");
+        endpoint.Port.Should().Be(listener.Port);
+    }
+
+    [Fact]
+    public async Task Listener_RefusesConnectionsFromANonLoopbackAddress()
+    {
+        var remote = Dns.GetHostAddresses(Dns.GetHostName())
+            .FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a));
+        if (remote is null) return; // Offline machine with no IPv4: nothing to probe.
+
+        using var listener = new LoopbackOAuthListener(TimeSpan.FromSeconds(10));
+        listener.Start();
+
+        using var client = new TcpClient();
+        var connect = client.ConnectAsync(remote, listener.Port);
+        var completed = await Task.WhenAny(connect, Task.Delay(TimeSpan.FromSeconds(5)));
+        if (completed == connect)
+        {
+            var failed = connect.IsFaulted || connect.IsCanceled;
+            if (!failed) client.Connected.Should().BeFalse("the listener must not accept traffic on a routable address");
+        }
+    }
+
+    [Fact]
     public async Task Listener_IgnoresOtherPaths_AndStillDeliversTheCallback()
     {
         using var listener = new LoopbackOAuthListener(TimeSpan.FromSeconds(10));
