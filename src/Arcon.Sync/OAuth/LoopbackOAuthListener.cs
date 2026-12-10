@@ -61,10 +61,11 @@ public sealed class LoopbackOAuthListener : IDisposable
     }
 
     /// <summary>
-    /// Waits for the browser redirect. Returns the code/state/error as sent; the caller must still validate the state
-    /// with <see cref="OAuthFlow.ValidateCallback"/>. The listener stops after the first callback or on timeout.
+    /// Waits for the browser redirect and returns the code/state/error exactly as sent, <b>unvalidated</b>. Internal on
+    /// purpose: callers must go through <see cref="OAuthFlow.WaitForCallbackAsync"/>, which checks <c>state</c> before
+    /// the code can reach a token exchange. The listener stops after the first callback or on timeout.
     /// </summary>
-    public async Task<OAuthCallbackResult> WaitForCallbackAsync(CancellationToken cancellationToken = default)
+    internal async Task<OAuthCallbackResult> WaitForCallbackAsync(CancellationToken cancellationToken = default)
     {
         if (!_started) throw new InvalidOperationException("Start the listener before waiting for the callback.");
         if (Interlocked.Exchange(ref _completed, 1) != 0)
@@ -134,7 +135,7 @@ public sealed class LoopbackOAuthListener : IDisposable
     public void Dispose() => Stop();
 
     /// <summary>Extracts only the handful of parameters the flow needs; unknown parameters are dropped.</summary>
-    public static OAuthCallbackResult ParseCallback(string query)
+    internal static OAuthCallbackResult ParseCallback(string query)
     {
         string? code = null;
         string? state = null;

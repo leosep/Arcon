@@ -50,11 +50,18 @@ public static class OAuthRedirect
         return IsValidScheme(uri.Scheme);
     }
 
-    /// <summary>The authorization/token endpoint must be TLS, except for a literal loopback test server.</summary>
-    public static bool IsAllowedEndpoint(string endpoint)
+    /// <summary>The authorization/token endpoint must use TLS; a plain-http endpoint would leak codes and tokens.</summary>
+    public static bool IsAllowedEndpoint(string endpoint) => IsAllowedEndpoint(endpoint, allowInsecureLoopback: false);
+
+    /// <summary>
+    /// Opt-in exemption for a literal loopback contract-test server. Anything the app composition root builds must use
+    /// the one-argument overload: this one exists so provider tests can run against <c>http://127.0.0.1</c>.
+    /// </summary>
+    public static bool IsAllowedEndpoint(string endpoint, bool allowInsecureLoopback)
     {
         if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var uri)) return false;
-        return uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback);
+        return uri.Scheme == Uri.UriSchemeHttps
+               || (allowInsecureLoopback && uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback);
     }
 
     public static bool IsValidScheme(string scheme) =>

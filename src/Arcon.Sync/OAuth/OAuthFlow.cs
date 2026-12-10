@@ -37,13 +37,16 @@ public sealed class OAuthFlow
     private readonly HttpClient _httpClient;
     private readonly IClock _clock;
     private readonly string _verifier;
+    private readonly bool _allowInsecureLoopbackEndpoints;
     private int _consumed;
+    private int _callbackValidated;
 
-    public OAuthFlow(HttpClient httpClient, IClock? clock = null)
+    public OAuthFlow(HttpClient httpClient, IClock? clock = null, bool allowInsecureLoopbackEndpoints = false)
     {
         ArgumentNullException.ThrowIfNull(httpClient);
         _httpClient = httpClient;
         _clock = clock ?? SystemClock.Instance;
+        _allowInsecureLoopbackEndpoints = allowInsecureLoopbackEndpoints;
 
         Span<byte> state = stackalloc byte[32];
         RandomNumberGenerator.Fill(state);
@@ -76,9 +79,9 @@ public sealed class OAuthFlow
     public Uri BuildAuthorizationUrl(OAuthAuthorizationRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (!OAuthRedirect.IsAllowedEndpoint(request.AuthorizationEndpoint))
+        if (!OAuthRedirect.IsAllowedEndpoint(request.AuthorizationEndpoint, _allowInsecureLoopbackEndpoints))
         {
-            throw new ArgumentException("The authorization endpoint must be https (loopback http is allowed for tests).", nameof(request));
+            throw new ArgumentException("The authorization endpoint must use https.", nameof(request));
         }
 
         if (!OAuthRedirect.IsAllowedRedirectUri(request.RedirectUri))
@@ -118,22 +121,67 @@ public sealed class OAuthFlow
     }
 
     /// <summary>
-    /// Constant-time check of the <c>state</c> returned by the provider. A state value is valid for one callback only.
+    /// Constant-time check of the <c>state</c> returned by the provider. A state value is valid for exactly one callback:
+    /// the first successful check consumes it, so a replayed callback (or a second call) is refused.
     /// </summary>
     public bool ValidateCallback(string? returnedState)
     {
-        if (Volatile.Read(ref _consumed) != 0 || returnedState is null) return false;
+        if (Volatile.Read(ref _consumed) != 0 ||
+            Volatile.Read(ref _callbackValidated) != 0 ||
+            returnedState is null)
+        {
+            return false;
+        }
 
         var expected = Encoding.UTF8.GetBytes(State);
         var actual = Encoding.UTF8.GetBytes(returnedState);
         try
         {
-            return CryptographicOperations.FixedTimeEquals(expected, actual);
+            if (!CryptographicOperations.FixedTimeEquals(expected, actual)) return false;
         }
         finally
         {
             CryptographicOperations.ZeroMemory(actual);
         }
+
+        return Interlocked.Exchange(ref _callbackValidated, 1) == 0;
+    }
+
+    /// <summary>
+    /// Waits for the desktop loopback redirect and validates <c>state</c> before the code is exposed. This is the only
+    /// public way to obtain an authorization code from <see cref="LoopbackOAuthListener"/>: the raw callback stays
+    /// internal, so a provider cannot accidentally skip the CSRF check and hand an attacker's code to
+    /// <see cref="ExchangeCodeAsync"/>.
+    /// </summary>
+    public async Task<string> WaitForCallbackAsync(LoopbackOAuthListener listener, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(listener);
+        var callback = await listener.WaitForCallbackAsync(cancellationToken).ConfigureAwait(false);
+
+        if (!ValidateCallback(callback.State))
+        {
+            throw new OAuthException(
+                "The sign-in response did not belong to this authorization request. Start signing in again.",
+                requiresReauthentication: true);
+        }
+
+        if (callback.HasError)
+        {
+            var errorCode = SanitizeCode(callback.Error);
+            throw new OAuthException(
+                $"The provider refused the authorization request ({errorCode ?? "unknown error"}).",
+                errorCode,
+                requiresReauthentication: true);
+        }
+
+        if (string.IsNullOrEmpty(callback.Code))
+        {
+            throw new OAuthException(
+                "The provider did not return an authorization code. Start signing in again.",
+                requiresReauthentication: true);
+        }
+
+        return callback.Code;
     }
 
     /// <summary>
@@ -199,9 +247,9 @@ public sealed class OAuthFlow
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(tokenEndpoint);
-        if (!OAuthRedirect.IsAllowedEndpoint(tokenEndpoint))
+        if (!OAuthRedirect.IsAllowedEndpoint(tokenEndpoint, _allowInsecureLoopbackEndpoints))
         {
-            throw new ArgumentException("The token endpoint must be https (loopback http is allowed for tests).", nameof(tokenEndpoint));
+            throw new ArgumentException("The token endpoint must use https.", nameof(tokenEndpoint));
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Post, tokenEndpoint)

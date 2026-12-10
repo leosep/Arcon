@@ -127,12 +127,91 @@ public sealed class OAuthFlowTests
     {
         var flow = NewFlow(new StubHttpMessageHandler(HttpStatusCode.OK, "{}"));
 
-        flow.ValidateCallback(flow.State).Should().BeTrue();
         flow.ValidateCallback(flow.State + "x").Should().BeFalse();
         flow.ValidateCallback(flow.State[..^1]).Should().BeFalse();
         flow.ValidateCallback(null).Should().BeFalse();
         flow.ValidateCallback(string.Empty).Should().BeFalse();
         flow.ValidateCallback("an attacker supplied state that is long enough").Should().BeFalse();
+        flow.ValidateCallback(flow.State).Should().BeTrue("a wrong value must not consume the real state");
+    }
+
+    [Fact]
+    public void ValidateCallback_IsSingleUse()
+    {
+        var flow = NewFlow(new StubHttpMessageHandler(HttpStatusCode.OK, "{}"));
+
+        flow.ValidateCallback(flow.State).Should().BeTrue();
+        flow.ValidateCallback(flow.State).Should().BeFalse("a state value is valid for exactly one callback");
+    }
+
+    [Fact]
+    public void Endpoints_MustUseTls_UnlessTheFlowOptsIntoALoopbackTestServer()
+    {
+        OAuthRedirect.IsAllowedEndpoint("https://login.example.com/token").Should().BeTrue();
+        OAuthRedirect.IsAllowedEndpoint("http://127.0.0.1:5000/token").Should().BeFalse("plain http is opt-in only");
+        OAuthRedirect.IsAllowedEndpoint("http://127.0.0.1:5000/token", allowInsecureLoopback: true).Should().BeTrue();
+        OAuthRedirect.IsAllowedEndpoint("http://example.com/token", allowInsecureLoopback: true).Should().BeFalse();
+
+        var strict = NewFlow(new StubHttpMessageHandler(HttpStatusCode.OK, "{}"));
+        var localRequest = Request("drive.appdata") with { AuthorizationEndpoint = "http://127.0.0.1:5000/authorize" };
+        var act = () => strict.BuildAuthorizationUrl(localRequest);
+        act.Should().Throw<ArgumentException>("the composition root must never talk plain http to a provider");
+
+        var relaxed = new OAuthFlow(new HttpClient(new StubHttpMessageHandler(HttpStatusCode.OK, "{}")), allowInsecureLoopbackEndpoints: true);
+        relaxed.BuildAuthorizationUrl(localRequest).Scheme.Should().Be("http");
+    }
+
+    [Fact]
+    public async Task WaitForCallbackAsync_ReturnsTheCodeOnlyForTheStateItIssued()
+    {
+        var flow = NewFlow(new StubHttpMessageHandler(HttpStatusCode.OK, "{}"));
+        using var listener = new LoopbackOAuthListener(TimeSpan.FromSeconds(10));
+        listener.Start();
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+
+        var waiting = flow.WaitForCallbackAsync(listener);
+        using var response = await http.GetAsync(listener.RedirectUri + "?code=code-9&state=" + Uri.EscapeDataString(flow.State));
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await waiting).Should().Be("code-9");
+    }
+
+    [Fact]
+    public async Task WaitForCallbackAsync_RejectsACallbackStateItDidNotIssue()
+    {
+        var flow = NewFlow(new StubHttpMessageHandler(HttpStatusCode.OK, "{}"));
+        using var listener = new LoopbackOAuthListener(TimeSpan.FromSeconds(10));
+        listener.Start();
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+
+        var waiting = flow.WaitForCallbackAsync(listener);
+        using var response = await http.GetAsync(listener.RedirectUri + "?code=attacker-code&state=attacker-state");
+        response.StatusCode.Should().Be(HttpStatusCode.OK, "the worker page is answered before validation");
+
+        var act = async () => await waiting;
+        var error = (await act.Should().ThrowAsync<OAuthException>()).Which;
+        error.RequiresReauthentication.Should().BeTrue();
+        error.Message.Should().NotContain("attacker-code");
+    }
+
+    [Fact]
+    public async Task WaitForCallbackAsync_SurfacesAProviderErrorWithoutEchoingIt()
+    {
+        var flow = NewFlow(new StubHttpMessageHandler(HttpStatusCode.OK, "{}"));
+        using var listener = new LoopbackOAuthListener(TimeSpan.FromSeconds(10));
+        listener.Start();
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+
+        var waiting = flow.WaitForCallbackAsync(listener);
+        using var response = await http.GetAsync(
+            listener.RedirectUri + "?error=access_denied&error_description=SECRET-VALUE&state=" + Uri.EscapeDataString(flow.State));
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var act = async () => await waiting;
+        var error = (await act.Should().ThrowAsync<OAuthException>()).Which;
+        error.ErrorCode.Should().Be("access_denied");
+        error.RequiresReauthentication.Should().BeTrue();
+        error.Message.Should().NotContain("SECRET-VALUE");
     }
 
     [Fact]
