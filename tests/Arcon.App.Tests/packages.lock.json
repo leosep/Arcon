@@ -59,14 +59,6 @@
         "resolved": "11.3.2",
         "contentHash": "qHDToxto1e3hci5YqbG9n0Ty8mlp3zBUN5wT66wKqaDVzXyQ0do3EnRILd4Ke9jpvsktaPpgE0YjEk7hornryQ=="
       },
-      "Avalonia.Headless": {
-        "type": "Transitive",
-        "resolved": "11.3.23",
-        "contentHash": "DBqba4aBLQsWB1GuXPbiAmdpclRRqBfNvmIU+dQwGreOxjHCdgxq8uLQO4xrCkKqpJ8JhYIsUEZVLPHli1vTuQ==",
-        "dependencies": {
-          "Avalonia": "11.3.23"
-        }
-      },
       "Avalonia.Remote.Protocol": {
         "type": "Transitive",
         "resolved": "11.3.23",
@@ -214,8 +206,8 @@
       "arcon.app": {
         "type": "Project",
         "dependencies": {
-          "Arcon.Core": "[1.0.0, )",
-          "Arcon.Storage": "[1.0.0, )",
+          "Arcon.Core": "[0.9.0, )",
+          "Arcon.Storage": "[0.9.0, )",
           "Avalonia": "[11.3.23, )",
           "Avalonia.Fonts.Inter": "[11.3.23, )",
           "Avalonia.Themes.Fluent": "[11.3.23, )",
@@ -233,7 +225,7 @@
       "arcon.storage": {
         "type": "Project",
         "dependencies": {
-          "Arcon.Core": "[1.0.0, )"
+          "Arcon.Core": "[0.9.0, )"
         }
       },
       "Avalonia": {
@@ -252,6 +244,15 @@
         "requested": "[11.3.23, )",
         "resolved": "11.3.23",
         "contentHash": "TnXGmS2Y9/LWYHsLpE/UguKra2uXYtERfbj2n3cysJoEiIFUx7y4qTHqaD/7GzwrMqjzN5eMcWQeNNRs865xfg==",
+        "dependencies": {
+          "Avalonia": "11.3.23"
+        }
+      },
+      "Avalonia.Headless": {
+        "type": "CentralTransitive",
+        "requested": "[11.3.23, )",
+        "resolved": "11.3.23",
+        "contentHash": "DBqba4aBLQsWB1GuXPbiAmdpclRRqBfNvmIU+dQwGreOxjHCdgxq8uLQO4xrCkKqpJ8JhYIsUEZVLPHli1vTuQ==",
         "dependencies": {
           "Avalonia": "11.3.23"
         }
