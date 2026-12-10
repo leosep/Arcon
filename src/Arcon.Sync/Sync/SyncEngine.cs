@@ -125,6 +125,46 @@ public sealed class SyncEngine : IDisposable
 
     public void Dispose() => _gate.Dispose();
 
+    /// <summary>
+    /// Explicit, opt-in recovery for a re-keyed vault (<see cref="VaultReKeyedException"/>): uploads this device's
+    /// container with <c>If-Match</c>, then resets the rollback marker to it. A UI must only call this after the user
+    /// confirmed that its local copy is the one to keep: it overwrites whatever the other device uploaded after the
+    /// re-key. Every other sync path stays fail-closed.
+    /// </summary>
+    public async Task<SyncOutcome> ReplaceRemoteWithLocalAsync(CancellationToken cancellationToken = default)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var local = await _fileStore.ReadAsync(_options.LocalVaultPath, cancellationToken).ConfigureAwait(false)
+                        ?? throw new VaultCorruptException("There is no local vault file to upload.");
+            var localHeader = VaultContainer.ReadHeader(local);
+            if (_options.ExpectedVaultId is not null &&
+                !string.Equals(_options.ExpectedVaultId, localHeader.VaultIdHex, StringComparison.Ordinal))
+            {
+                throw new VaultCorruptException("The local vault file is not the vault this sync was started for.");
+            }
+
+            // Authenticate our own file before it becomes the new remote baseline.
+            var localDocument = VaultContainer.Open(_crypto, local, _keys, localHeader);
+            var remotePath = RemotePath(localHeader.VaultIdHex);
+            var remoteInfo = await _provider.GetInfoAsync(remotePath, cancellationToken).ConfigureAwait(false);
+            var uploaded = await UploadAsync(remotePath, local, remoteInfo?.ETag, cancellationToken).ConfigureAwait(false);
+            await CommitStateAsync(localHeader, localDocument, uploaded.ETag, cancellationToken).ConfigureAwait(false);
+            return new SyncOutcome(
+                SyncStatus.PushedLocal,
+                localDocument.Manifest.Revision,
+                localDocument.Manifest.Revision,
+                uploaded.ETag,
+                1,
+                0);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     private static bool IsRetryable(Exception exception) =>
         exception is SyncConflictException or SyncNetworkException;
 
@@ -219,8 +259,9 @@ public sealed class SyncEngine : IDisposable
 
         if (!_crypto.FixedTimeEquals(remoteHeader.HeaderHash, localHeader.HeaderHash))
         {
-            throw new VaultCorruptException(
-                "The remote vault header does not match this device's vault key (it was re-keyed or tampered with). Refusing to merge it.");
+            throw new VaultReKeyedException(
+                "The remote vault was re-keyed (master password, Secret Key or Vault Key changed) or its header was tampered with. "
+                + "This device refuses to merge it; the remote can only be replaced explicitly with local data.");
         }
 
         var document = VaultContainer.Open(_crypto, remoteBytes, _keys, remoteHeader);

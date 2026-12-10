@@ -1,4 +1,5 @@
 using Arcon.Core;
+using Arcon.Core.Crypto;
 using Arcon.Core.Models;
 using Arcon.Core.Vault;
 using Arcon.Sync;
@@ -318,6 +319,56 @@ public sealed class SyncEngineTests
         var current = vault.OpenLocal();
         current.Find(savedDuringSync.Id).Should().NotBeNull("the failing sync must not roll the edit back");
         current.Items.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public async Task AReKeyedRemote_IsRefusedAsAReKey_AndCanBeReplacedExplicitly()
+    {
+        using var vault = SyncTestVault.Create(SyncTestVault.Login("GitHub", "hunter2", Wall));
+        using var harness = new SyncHarness(vault);
+        await harness.SyncAsync();
+        var before = vault.ReadLocal();
+
+        // Another device changed the master password: same vault id and items, a different authenticated header.
+        var reKeyedKeys = VaultFactory.ChangeMasterPassword(
+            SyncTestVault.Crypto,
+            vault.Header,
+            SyncTestVault.Password,
+            vault.SecretKeyBytes,
+            "a different master password 42",
+            Argon2Parameters.Floor,
+            useSecretKey: true,
+            out var reKeyedHeader,
+            out var reKeyedSecretKey);
+        try
+        {
+            var reKeyedBytes = VaultContainer.Write(
+                SyncTestVault.Crypto,
+                reKeyedHeader,
+                reKeyedKeys,
+                vault.OpenLocal().Clone(),
+                SyncTestVault.Stamp(Wall + 1000, deviceId: SyncTestVault.PeerDeviceId));
+            harness.Provider.Put(harness.RemotePath, reKeyedBytes);
+            var savesBefore = harness.State.SaveCount;
+
+            var act = () => harness.SyncAsync();
+            await act.Should().ThrowAsync<VaultReKeyedException>("a re-key is a decision for the user, not corruption");
+
+            vault.ReadLocal().Should().Equal(before, "a refused remote changes nothing locally");
+            harness.State.SaveCount.Should().Be(savesBefore);
+
+            var replaced = await harness.Engine.ReplaceRemoteWithLocalAsync();
+            replaced.Status.Should().Be(SyncStatus.PushedLocal);
+            harness.Provider.ContentOf(harness.RemotePath).Should().Equal(before);
+
+            var outcome = await harness.SyncAsync();
+            outcome.Status.Should().Be(SyncStatus.NoChanges, "the explicit replace reset the rollback marker");
+        }
+        finally
+        {
+            reKeyedSecretKey?.Dispose();
+            reKeyedKeys.Dispose();
+        }
     }
 
     [Fact]
