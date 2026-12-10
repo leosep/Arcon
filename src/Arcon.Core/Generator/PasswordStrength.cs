@@ -9,6 +9,19 @@ public enum StrengthScore
     Excellent = 4,
 }
 
+/// <summary>
+/// Culture-free strength level so the UI can localize the label itself. Values mirror <see cref="StrengthScore"/>;
+/// <see cref="StrengthReport.Label"/> is kept for compatibility but is English.
+/// </summary>
+public enum PasswordStrengthLevel
+{
+    VeryWeak = 0,
+    Weak = 1,
+    Fair = 2,
+    Strong = 3,
+    Excellent = 4,
+}
+
 public sealed record StrengthReport(StrengthScore Score, double EntropyBits, IReadOnlyList<string> Warnings)
 {
     public string Label => Score switch
@@ -19,6 +32,8 @@ public sealed record StrengthReport(StrengthScore Score, double EntropyBits, IRe
         StrengthScore.Strong => "Strong",
         _ => "Excellent",
     };
+
+    public PasswordStrengthLevel Level => (PasswordStrengthLevel)(int)Score;
 
     public bool IsAcceptable => Score >= StrengthScore.Fair;
 }
@@ -172,6 +187,16 @@ public static class PasswordStrength
     }
 }
 
+/// <summary>Why a master password was rejected. Culture-free so the UI can localize the message itself.</summary>
+public enum MasterPasswordIssue
+{
+    Missing,
+    TooShort,
+    TooLong,
+    WhitespaceOnly,
+    TooWeak,
+}
+
 /// <summary>Master-password rules (docs/00 §3.2): minimum length plus a strength gate.</summary>
 public static class MasterPasswordPolicy
 {
@@ -181,22 +206,39 @@ public static class MasterPasswordPolicy
     public static IReadOnlyList<string> Validate(string? password)
     {
         var errors = new List<string>();
-        if (string.IsNullOrEmpty(password))
+        foreach (var issue in ValidateIssues(password))
         {
-            errors.Add("Enter a master password.");
-            return errors;
-        }
-
-        if (password.Length < MinimumLength) errors.Add($"Use at least {MinimumLength} characters.");
-        if (password.Length > MaximumLength) errors.Add($"Use at most {MaximumLength} characters.");
-        if (password.Trim().Length == 0) errors.Add("The master password cannot be only whitespace.");
-
-        var report = PasswordStrength.Evaluate(password);
-        if (!report.IsAcceptable)
-        {
-            errors.Add("This master password is too easy to guess. Use a longer passphrase.");
+            errors.Add(issue switch
+            {
+                MasterPasswordIssue.Missing => "Enter a master password.",
+                MasterPasswordIssue.TooShort => $"Use at least {MinimumLength} characters.",
+                MasterPasswordIssue.TooLong => $"Use at most {MaximumLength} characters.",
+                MasterPasswordIssue.WhitespaceOnly => "The master password cannot be only whitespace.",
+                _ => "This master password is too easy to guess. Use a longer passphrase.",
+            });
         }
 
         return errors;
+    }
+
+    /// <summary>
+    /// The same rules as <see cref="Validate"/> but as structured issues, so the UI can show them in the user's
+    /// language. Core itself stays English and culture-free.
+    /// </summary>
+    public static IReadOnlyList<MasterPasswordIssue> ValidateIssues(string? password)
+    {
+        var issues = new List<MasterPasswordIssue>();
+        if (string.IsNullOrEmpty(password))
+        {
+            issues.Add(MasterPasswordIssue.Missing);
+            return issues;
+        }
+
+        if (password.Length < MinimumLength) issues.Add(MasterPasswordIssue.TooShort);
+        if (password.Length > MaximumLength) issues.Add(MasterPasswordIssue.TooLong);
+        if (password.Trim().Length == 0) issues.Add(MasterPasswordIssue.WhitespaceOnly);
+        if (!PasswordStrength.Evaluate(password).IsAcceptable) issues.Add(MasterPasswordIssue.TooWeak);
+
+        return issues;
     }
 }
