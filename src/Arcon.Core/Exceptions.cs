@@ -27,6 +27,16 @@ public sealed class RollbackDetectedException : ArconException
     public RollbackDetectedException(string message) : base(message) { }
 }
 
+/// <summary>
+/// The remote vault carries the same vault id but a different authenticated header, i.e. it was re-keyed (master password
+/// change, Secret Key or Vault Key rotation). It cannot be opened or merged with this device's key set, so it is refused
+/// rather than reported as corruption; replacing the remote is an explicit, user-confirmed action. See docs/03 §2.
+/// </summary>
+public sealed class VaultReKeyedException : ArconException
+{
+    public VaultReKeyedException(string message) : base(message) { }
+}
+
 /// <summary>The container asks for a format/KDF we do not implement, or KDF parameters below the enforced floor.</summary>
 public sealed class UnsupportedFormatVersionException : ArconException
 {
