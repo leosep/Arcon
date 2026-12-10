@@ -165,6 +165,16 @@ public sealed class OAuthFlowTests
     }
 
     [Fact]
+    public async Task ExchangeCodeAsync_RequiresAClientId()
+    {
+        var flow = NewFlow(new StubHttpMessageHandler(HttpStatusCode.OK, """{"access_token":"a"}"""));
+
+        var act = () => flow.ExchangeCodeAsync(TokenEndpoint, string.Empty, RedirectUri, "code");
+        await act.Should().ThrowAsync<ArgumentException>();
+        flow.ValidateCallback(flow.State).Should().BeTrue("an input error must not consume the flow");
+    }
+
+    [Fact]
     public async Task ExchangeCodeAsync_IsSingleUse()
     {
         var flow = NewFlow(new StubHttpMessageHandler(HttpStatusCode.OK, """{"access_token":"a"}"""));

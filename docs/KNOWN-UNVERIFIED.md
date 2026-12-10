@@ -23,7 +23,7 @@ Agent: list every platform-specific code path here that could not be run locally
 
 * Core crypto/vault/merge/import/URL matching: 126 tests (RFC 5869, NIST GCM, independently recomputed Argon2id vectors, tamper matrix).
 * Storage: 14 tests (round-trip, replay/rollback, tamper, plaintext-leak scan over every file in the vault folder).
-* Sync: 74 tests (RFC 7636 PKCE vector, state/PKCE single use, loopback listener end-to-end, DPAPI token store with an
+* Sync: 76 tests (RFC 7636 PKCE vector, state/PKCE single use, loopback listener end-to-end, DPAPI token store with an
   on-disk plaintext scan, docs/04 §5 engine behaviours and all §7 breach drills).
 * App: 9 headless Avalonia tests (setup → save → lock → unlock, missing Secret Key, search scope, master password change,
   every XAML view loads).

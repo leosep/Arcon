@@ -145,7 +145,7 @@ public sealed class LoopbackOAuthListener : IDisposable
             var separator = pair.IndexOf('=', StringComparison.Ordinal);
             if (separator <= 0) continue;
             var key = pair[..separator];
-            var value = Uri.UnescapeDataString(pair[(separator + 1)..]);
+            var value = Unescape(pair[(separator + 1)..]);
             switch (key)
             {
                 case "code" when value.Length <= 4096:
@@ -161,6 +161,19 @@ public sealed class LoopbackOAuthListener : IDisposable
         }
 
         return new OAuthCallbackResult(code, state, error);
+    }
+
+    /// <summary>A hostile local page can send a broken escape; that must not abort sign-in, so keep the raw text.</summary>
+    private static string Unescape(string value)
+    {
+        try
+        {
+            return Uri.UnescapeDataString(value);
+        }
+        catch (UriFormatException)
+        {
+            return value;
+        }
     }
 
     private static async Task<string?> ReadRequestTargetAsync(NetworkStream stream, CancellationToken cancellationToken)

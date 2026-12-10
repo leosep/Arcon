@@ -99,6 +99,14 @@ public sealed class LoopbackOAuthListenerTests
     }
 
     [Fact]
+    public void ParseCallback_ToleratesMalformedEscapes()
+    {
+        var result = LoopbackOAuthListener.ParseCallback("code=%zz&state=ok");
+        result.Code.Should().NotBeNull("a broken escape from a local page must not abort sign-in");
+        result.State.Should().Be("ok");
+    }
+
+    [Fact]
     public void Listener_RequiresStartBeforeRedirectUri()
     {
         using var listener = new LoopbackOAuthListener();

@@ -49,9 +49,21 @@ public sealed class OAuthException : ArconException
         string message,
         string? errorCode = null,
         bool requiresReauthentication = false,
-        int? statusCode = null,
-        Exception? inner = null)
-        : base(message, inner!)
+        int? statusCode = null)
+        : base(message)
+    {
+        ErrorCode = errorCode;
+        RequiresReauthentication = requiresReauthentication;
+        StatusCode = statusCode;
+    }
+
+    public OAuthException(
+        string message,
+        string? errorCode,
+        bool requiresReauthentication,
+        int? statusCode,
+        Exception inner)
+        : base(message, inner)
     {
         ErrorCode = errorCode;
         RequiresReauthentication = requiresReauthentication;

@@ -148,6 +148,7 @@ public sealed class OAuthFlow
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(authorizationCode);
+        ArgumentException.ThrowIfNullOrEmpty(clientId);
         if (!OAuthRedirect.IsAllowedRedirectUri(redirectUri))
         {
             throw new ArgumentException("The redirect URI must be https, loopback http, or an app custom scheme.", nameof(redirectUri));
@@ -233,6 +234,8 @@ public sealed class OAuthFlow
             {
                 throw new OAuthException(
                     Format($"The token endpoint returned a response that is not JSON (HTTP {status})."),
+                    errorCode: null,
+                    requiresReauthentication: false,
                     statusCode: status,
                     inner: ex);
             }

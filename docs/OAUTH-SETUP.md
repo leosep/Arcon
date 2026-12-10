@@ -80,7 +80,7 @@ public/native clients; Dropbox requires the exact redirect URI, so pick one fixe
 
 | Item | State |
 |---|---|
-| PKCE helper + loopback listener + custom scheme builder (4.1) | implemented, 34 tests |
+| PKCE helper + loopback listener + custom scheme builder (4.1) | implemented, 36 tests |
 | OS-protected token store (Windows DPAPI, 4.2) | implemented; Android Keystore and Apple Keychain pending 3.2 / 5.2 |
 | OneDrive / Google Drive / Dropbox providers (4.4–4.6) | **not implemented yet** — this document is the input for them |
 | Sync UI and multi-provider redundancy (4.7) | not implemented yet |
