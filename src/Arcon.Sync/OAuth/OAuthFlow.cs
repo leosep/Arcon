@@ -348,9 +348,9 @@ public sealed class OAuthFlow
         }
 
         var chunk = new byte[8 * 1024];
+        using var buffer = new MemoryStream();
         try
         {
-            using var buffer = new MemoryStream();
             await using var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
             while (true)
             {
@@ -370,7 +370,9 @@ public sealed class OAuthFlow
         }
         finally
         {
+            // Both buffers held token text: zero the chunks and the stream's backing array, not only the copy returned.
             CryptographicOperations.ZeroMemory(chunk);
+            CryptographicOperations.ZeroMemory(buffer.GetBuffer().AsSpan(0, (int)buffer.Length));
         }
     }
 
