@@ -30,4 +30,10 @@
     <ProjectReference Include="..\Arcon.Core\Arcon.Core.csproj" />
     <ProjectReference Include="..\Arcon.Storage\Arcon.Storage.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- The view models expose the quick-unlock availability probe as an internal Task so tests can await it
+         instead of polling the UI or relying on the fake services completing synchronously. -->
+    <InternalsVisibleTo Include="Arcon.App.Tests" />
+  </ItemGroup>
 </Project>

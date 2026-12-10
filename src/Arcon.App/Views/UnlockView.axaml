@@ -36,6 +36,16 @@
                 HorizontalContentAlignment="Center" IsDefault="True"
                 Command="{Binding UnlockCommand}" IsEnabled="{Binding CanUnlock}" />
 
+        <Border Classes="divider" IsVisible="{Binding ShowQuickUnlock}" />
+        <StackPanel Spacing="6" IsVisible="{Binding ShowQuickUnlock}">
+          <Button Content="{loc:Tr Unlock_QuickUnlockButton}" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding QuickUnlockCommand}" IsEnabled="{Binding CanQuickUnlock}"
+                  AutomationProperties.Name="{loc:Tr Unlock_QuickUnlockButton}" />
+          <TextBlock Text="{Binding QuickUnlockHint}" Classes="muted" TextWrapping="Wrap"
+                     IsVisible="{Binding HasQuickUnlockHint}" />
+        </StackPanel>
+
         <TextBlock Text="{Binding VaultHint}" Classes="muted" />
       </StackPanel>
     </Border>

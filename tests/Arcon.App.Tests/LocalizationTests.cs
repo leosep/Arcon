@@ -350,6 +350,12 @@ public sealed class LocalizationTests : IDisposable
             paths.EnsureCreated();
 
             Settings = new SettingsStore(paths);
+            QuickUnlock = new QuickUnlockService(
+                paths.QuickUnlockFile,
+                new NullKeystore(),
+                new NullBiometricAuth(),
+                SystemClock.Instance,
+                new NullBootSession());
             Vault = new VaultService(
                 new VaultRepository(
                     paths.VaultDirectory,
@@ -364,6 +370,8 @@ public sealed class LocalizationTests : IDisposable
         public VaultService Vault { get; }
 
         public SettingsStore Settings { get; }
+
+        public QuickUnlockService QuickUnlock { get; }
 
         public IClipboardService Clipboard { get; } = new NullClipboard();
 

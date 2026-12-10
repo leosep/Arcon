@@ -20,6 +20,7 @@ public sealed partial class MainWindowViewModel : LocalizedObservableObject, ISh
     private readonly SettingsStore _settings;
     private readonly IClipboardService _clipboard;
     private readonly IFileDialogService _dialogs;
+    private readonly QuickUnlockService _quickUnlock;
     private readonly DispatcherTimer _autoLockTimer;
     private DateTimeOffset _lastActivity = DateTimeOffset.UtcNow;
     private bool _initialized;
@@ -29,17 +30,20 @@ public sealed partial class MainWindowViewModel : LocalizedObservableObject, ISh
         VaultService vault,
         SettingsStore settings,
         IClipboardService clipboard,
-        IFileDialogService dialogs)
+        IFileDialogService dialogs,
+        QuickUnlockService quickUnlock)
     {
         ArgumentNullException.ThrowIfNull(vault);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(clipboard);
         ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(quickUnlock);
 
         _vault = vault;
         _settings = settings;
         _clipboard = clipboard;
         _dialogs = dialogs;
+        _quickUnlock = quickUnlock;
 
         _autoLockTimer = new DispatcherTimer(TimeSpan.FromSeconds(5), DispatcherPriority.Background, OnAutoLockTick);
         _autoLockTimer.Start();
@@ -57,6 +61,8 @@ public sealed partial class MainWindowViewModel : LocalizedObservableObject, ISh
     public VaultService Vault => _vault;
 
     public SettingsStore Settings => _settings;
+
+    public QuickUnlockService QuickUnlock => _quickUnlock;
 
     public IClipboardService Clipboard => _clipboard;
 
@@ -79,6 +85,10 @@ public sealed partial class MainWindowViewModel : LocalizedObservableObject, ISh
         try
         {
             var probe = await _vault.ProbeAsync(cancellationToken).ConfigureAwait(true);
+
+            // A wrap that this device can already prove invalid (reboot, expiry, other epoch) never survives a start.
+            await _quickUnlock.PruneInvalidAsync(probe.Header, cancellationToken).ConfigureAwait(true);
+
             Navigate(probe.Exists ? new UnlockViewModel(this, probe) : new SetupViewModel(this));
         }
         catch (ArconException ex)

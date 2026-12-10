@@ -1,3 +1,4 @@
+using Arcon.App.Services;
 using Arcon.Core;
 using Arcon.Core.Generator;
 
@@ -26,6 +27,26 @@ public static class ErrorText
     /// <summary>Localized label for a strength report level.</summary>
     public static string Strength(PasswordStrengthLevel level) =>
         Localizer.Instance[LocalizationKeys.For(level)];
+
+    /// <summary>Localized explanation for a quick-unlock refusal (docs/03 §6 policy).</summary>
+    public static string QuickUnlock(QuickUnlockBlockReason reason)
+    {
+        var loc = Localizer.Instance;
+        return reason switch
+        {
+            QuickUnlockBlockReason.NotConfigured => loc[LocalizationKeys.QuickUnlock_ReasonNotConfigured],
+            QuickUnlockBlockReason.BiometricsUnavailable => loc[LocalizationKeys.QuickUnlock_ReasonBiometricsUnavailable],
+            QuickUnlockBlockReason.KeystoreUnavailable => loc[LocalizationKeys.QuickUnlock_ReasonKeystoreUnavailable],
+            QuickUnlockBlockReason.Expired => loc[LocalizationKeys.QuickUnlock_ReasonExpired],
+            QuickUnlockBlockReason.TooManyAttempts => loc[LocalizationKeys.QuickUnlock_ReasonTooManyAttempts],
+            QuickUnlockBlockReason.DeviceChanged => loc[LocalizationKeys.QuickUnlock_ReasonDeviceChanged],
+            QuickUnlockBlockReason.VaultChanged => loc[LocalizationKeys.QuickUnlock_ReasonVaultChanged],
+            QuickUnlockBlockReason.Cancelled => loc[LocalizationKeys.QuickUnlock_ReasonCancelled],
+            QuickUnlockBlockReason.Tampered => loc[LocalizationKeys.QuickUnlock_ReasonTampered],
+            QuickUnlockBlockReason.Failed => loc[LocalizationKeys.QuickUnlock_ReasonFailed],
+            _ => loc[LocalizationKeys.QuickUnlock_ReasonNotConfigured],
+        };
+    }
 
     /// <summary>Localized text for a master-password policy issue.</summary>
     public static string MasterPassword(MasterPasswordIssue issue)

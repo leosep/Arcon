@@ -257,5 +257,34 @@
   "Kit_NotIncluded": "What is not in this document",
   "Kit_NotIncludedPassword": "Your master password. Memorize it, or store it separately.",
   "Kit_NotIncludedItems": "Any item, note or password from the vault.",
-  "Kit_Footer": "Store the printed copy somewhere physically safe, or keep the file in an offline, encrypted location. Do not email it or upload it to a cloud drive in plain text."
+  "Kit_Footer": "Store the printed copy somewhere physically safe, or keep the file in an offline, encrypted location. Do not email it or upload it to a cloud drive in plain text.",
+
+  "Unlock_QuickUnlockButton": "Quick unlock",
+  "Unlock_QuickUnlockHint": "Uses Windows Hello (or the device's biometric check). The master password is required again after a restart, 7 days or 5 failed attempts.",
+  "Unlock_QuickUnlockReason": "Unlock your Arcon vault",
+  "Unlock_QuickUnlockFailed": "Quick unlock could not authenticate the vault. Enter your master password.",
+  "Unlock_QuickUnlockUnavailable": "Quick unlock is not available for this vault file.",
+
+  "QuickUnlock_ReasonNotConfigured": "Quick unlock is not set up on this device.",
+  "QuickUnlock_ReasonBiometricsUnavailable": "This device has no biometric or device-credential check, so quick unlock cannot be used.",
+  "QuickUnlock_ReasonKeystoreUnavailable": "The operating system keystore is not available, so quick unlock cannot be used.",
+  "QuickUnlock_ReasonExpired": "Quick unlock expired. Enter your master password to unlock, then turn it on again.",
+  "QuickUnlock_ReasonTooManyAttempts": "Quick unlock was turned off after 5 failed attempts. Enter your master password.",
+  "QuickUnlock_ReasonDeviceChanged": "Quick unlock was reset because the device restarted or the enrolled biometrics changed. Enter your master password.",
+  "QuickUnlock_ReasonVaultChanged": "Quick unlock belonged to a different vault or key generation and was deleted. Enter your master password.",
+  "QuickUnlock_ReasonCancelled": "Quick unlock was cancelled.",
+  "QuickUnlock_ReasonTampered": "The stored quick-unlock data did not authenticate and was deleted. Enter your master password.",
+  "QuickUnlock_ReasonFailed": "The device could not verify you. Enter your master password.",
+
+  "Settings_QuickUnlock": "Quick unlock",
+  "Settings_QuickUnlockHint": "Keeps a key wrapped by this device's keystore next to the vault so you can skip the master password. Nothing is uploaded. It is deleted when you turn it off, change the master password, after 7 days, after a restart or after 5 failed attempts.",
+  "Settings_QuickUnlockOn": "On. The master password is required again after {0} days, a restart, a failed check or a key rotation.",
+  "Settings_QuickUnlockOff": "Off. Turn it on to unlock with Windows Hello instead of typing the master password.",
+  "Settings_QuickUnlockUnsupported": "Not available on this device: there is no OS keystore or no biometric or device-credential check.",
+  "Settings_QuickUnlockPassword": "Master password (to confirm)",
+  "Settings_QuickUnlockEnable": "Turn on quick unlock",
+  "Settings_QuickUnlockDisable": "Turn off quick unlock",
+  "Settings_QuickUnlockEnabled": "Quick unlock is on for this device.",
+  "Settings_QuickUnlockDisabled": "Quick unlock is off; the wrapped key and the device key were deleted.",
+  "Settings_QuickUnlockNeedPassword": "Enter your master password to confirm."
 }

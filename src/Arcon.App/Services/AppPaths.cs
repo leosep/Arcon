@@ -14,6 +14,8 @@ public sealed class AppPaths
         Root = root ?? DefaultRoot();
         VaultDirectory = Path.Combine(Root, "vault");
         SettingsFile = Path.Combine(Root, "settings.json");
+        KeystoreFile = Path.Combine(Root, "device-key.dat");
+        QuickUnlockFile = Path.Combine(VaultDirectory, "quick-unlock.json");
     }
 
     public string Root { get; }
@@ -21,6 +23,12 @@ public sealed class AppPaths
     public string VaultDirectory { get; }
 
     public string SettingsFile { get; }
+
+    /// <summary>Where the platform keystore keeps its device key (DPAPI-protected on Windows). Never a plain key.</summary>
+    public string KeystoreFile { get; }
+
+    /// <summary>Quick-unlock policy state plus the wrapped Vault Key (ciphertext only), next to the vault.</summary>
+    public string QuickUnlockFile { get; }
 
     public void EnsureCreated() => Directory.CreateDirectory(VaultDirectory);
 

@@ -59,6 +59,8 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
 
         VaultId = shell.Vault.VaultIdHex ?? string.Empty;
         RequiresSecretKey = shell.Vault.RequiresSecretKey;
+
+        QuickUnlockLoad = LoadQuickUnlockAsync();
     }
 
     public ObservableCollection<string> Backups { get; } = new();
@@ -179,6 +181,36 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
     [ObservableProperty]
     private string _newPasswordStrength = string.Empty;
 
+    [ObservableProperty]
+    private bool _isQuickUnlockSupported;
+
+    [ObservableProperty]
+    private bool _isQuickUnlockEnabled;
+
+    [ObservableProperty]
+    private string _quickUnlockStatusText = string.Empty;
+
+    [ObservableProperty]
+    private string _quickUnlockPassword = string.Empty;
+
+    [ObservableProperty]
+    private string _quickUnlockSecretKey = string.Empty;
+
+    /// <summary>The availability probe; tests await it instead of polling the UI.</summary>
+    internal Task QuickUnlockLoad { get; }
+
+    public bool ShowQuickUnlockSection => IsQuickUnlockSupported || IsQuickUnlockEnabled;
+
+    public bool CanEnableQuickUnlock => IsQuickUnlockSupported && !IsQuickUnlockEnabled;
+
+    partial void OnIsQuickUnlockSupportedChanged(bool value) => OnPropertyChanged(nameof(ShowQuickUnlockSection));
+
+    partial void OnIsQuickUnlockEnabledChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowQuickUnlockSection));
+        OnPropertyChanged(nameof(CanEnableQuickUnlock));
+    }
+
     partial void OnNewPasswordChanged(string value)
     {
         var report = PasswordStrength.Evaluate(value);
@@ -206,6 +238,7 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
 
         OnPropertyChanged(nameof(SecuritySummary));
         OnPropertyChanged(nameof(BackupCountText));
+        UpdateQuickUnlockStatusText();
     }
 
     [RelayCommand]
@@ -252,6 +285,16 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
             CurrentSecretKey = string.Empty;
             NewPassword = string.Empty;
             ConfirmPassword = string.Empty;
+
+            // The wrapped Vault Key is bound to the vault epoch and to this KEK; a password/Secret Key change makes it
+            // invalid, so the device-held bypass is destroyed instead of being left to expire (docs/03 §6).
+            if (_shell.QuickUnlock.IsConfigured)
+            {
+                await _shell.QuickUnlock.DisableAsync().ConfigureAwait(true);
+                IsQuickUnlockEnabled = false;
+                UpdateQuickUnlockStatusText();
+            }
+
             SuccessMessage = Loc[KeepSecretKey
                 ? LocalizationKeys.Settings_SuccessChanged
                 : LocalizationKeys.Settings_SuccessChangedNoKey];
@@ -416,7 +459,118 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
     [RelayCommand]
     private void LockVault() => _shell.Lock();
 
+    /// <summary>
+    /// Turns quick unlock on. The master password is re-authenticated first (docs/00 §3.2): the keystore wrap is only
+    /// created after the user proved they still know the credential that protects the vault.
+    /// </summary>
+    [RelayCommand]
+    private async Task EnableQuickUnlockAsync()
+    {
+        if (IsBusy) return;
+        ErrorMessage = string.Empty;
+        SuccessMessage = string.Empty;
+
+        if (string.IsNullOrEmpty(QuickUnlockPassword))
+        {
+            ErrorMessage = Loc[LocalizationKeys.Settings_QuickUnlockNeedPassword];
+            return;
+        }
+
+        if (RequiresSecretKey && string.IsNullOrWhiteSpace(QuickUnlockSecretKey))
+        {
+            ErrorMessage = Loc[LocalizationKeys.Settings_ErrorNeedCurrentSecretKey];
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            await _shell.Vault.VerifyMasterPasswordAsync(QuickUnlockPassword, QuickUnlockSecretKey).ConfigureAwait(true);
+
+            var unlocked = _shell.Vault.Current ?? throw new InvalidOperationException("The vault is locked.");
+            await _shell.QuickUnlock.EnableAsync(unlocked.Header, unlocked.Keys.VaultKey).ConfigureAwait(true);
+
+            QuickUnlockPassword = string.Empty;
+            QuickUnlockSecretKey = string.Empty;
+            IsQuickUnlockEnabled = true;
+            UpdateQuickUnlockStatusText();
+            SuccessMessage = Loc[LocalizationKeys.Settings_QuickUnlockEnabled];
+            _shell.SetStatus(SuccessMessage);
+        }
+        catch (AuthenticationFailedException)
+        {
+            ErrorMessage = Loc[LocalizationKeys.Settings_ErrorWrongCurrent];
+        }
+        catch (FormatException)
+        {
+            ErrorMessage = Loc[LocalizationKeys.Settings_ErrorNeedCurrentSecretKey];
+        }
+        catch (QuickUnlockException ex)
+        {
+            ErrorMessage = ErrorText.QuickUnlock(ex.Reason);
+        }
+        catch (KeystoreException)
+        {
+            ErrorMessage = ErrorText.QuickUnlock(QuickUnlockBlockReason.KeystoreUnavailable);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task DisableQuickUnlockAsync()
+    {
+        ErrorMessage = string.Empty;
+        SuccessMessage = string.Empty;
+        try
+        {
+            await _shell.QuickUnlock.DisableAsync().ConfigureAwait(true);
+            IsQuickUnlockEnabled = false;
+            UpdateQuickUnlockStatusText();
+            SuccessMessage = Loc[LocalizationKeys.Settings_QuickUnlockDisabled];
+            _shell.SetStatus(SuccessMessage);
+        }
+        catch (KeystoreException)
+        {
+            ErrorMessage = ErrorText.QuickUnlock(QuickUnlockBlockReason.KeystoreUnavailable);
+        }
+    }
+
     public void Dispose() => StopListeningForCultureChanges();
+
+    private async Task LoadQuickUnlockAsync()
+    {
+        try
+        {
+            IsQuickUnlockSupported = await _shell.QuickUnlock.IsSupportedAsync().ConfigureAwait(true);
+            IsQuickUnlockEnabled = _shell.QuickUnlock.IsConfigured;
+        }
+        catch (Exception ex) when (ex is KeystoreException or InvalidOperationException)
+        {
+            IsQuickUnlockSupported = false;
+            IsQuickUnlockEnabled = false;
+        }
+
+        UpdateQuickUnlockStatusText();
+    }
+
+    private void UpdateQuickUnlockStatusText()
+    {
+        if (IsQuickUnlockEnabled)
+        {
+            QuickUnlockStatusText = Loc.Format(
+                LocalizationKeys.Settings_QuickUnlockOn,
+                _shell.QuickUnlock.LifetimeDays);
+        }
+        else
+        {
+            QuickUnlockStatusText = Loc[IsQuickUnlockSupported
+                ? LocalizationKeys.Settings_QuickUnlockOff
+                : LocalizationKeys.Settings_QuickUnlockUnsupported];
+        }
+    }
 
     private void UpdateNewPasswordStrength() =>
         NewPasswordStrength = _newPasswordLevel is { } level ? ErrorText.Strength(level) : string.Empty;

@@ -32,3 +32,16 @@ public sealed class UnsupportedFormatVersionException : ArconException
 {
     public UnsupportedFormatVersionException(string message) : base(message) { }
 }
+
+/// <summary>Base type for device-key (keystore) failures. Messages never contain key material.</summary>
+public class KeystoreException : ArconException
+{
+    public KeystoreException(string message) : base(message) { }
+    public KeystoreException(string message, Exception inner) : base(message, inner) { }
+}
+
+/// <summary>The platform has no usable keystore, or its device key is gone. Quick unlock must stay off.</summary>
+public sealed class KeystoreUnavailableException : KeystoreException
+{
+    public KeystoreUnavailableException(string message) : base(message) { }
+}

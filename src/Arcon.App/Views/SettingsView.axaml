@@ -61,6 +61,34 @@
         </StackPanel>
       </Border>
 
+      <Border Classes="card" IsVisible="{Binding ShowQuickUnlockSection}">
+        <StackPanel Spacing="10">
+          <TextBlock Text="{loc:Tr Settings_QuickUnlock}" Classes="h2" />
+          <TextBlock Text="{loc:Tr Settings_QuickUnlockHint}" Classes="muted" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding QuickUnlockStatusText}" Classes="muted" TextWrapping="Wrap" />
+
+          <StackPanel Spacing="6" IsVisible="{Binding CanEnableQuickUnlock}">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{loc:Tr Settings_QuickUnlockPassword}" Classes="caption" />
+              <TextBox Text="{Binding QuickUnlockPassword}" PasswordChar="●"
+                       AutomationProperties.Name="{loc:Tr Settings_QuickUnlockPassword}" />
+            </StackPanel>
+            <StackPanel Spacing="4" IsVisible="{Binding RequiresSecretKey}">
+              <TextBlock Text="{loc:Tr Settings_CurrentSecretKey}" Classes="caption" />
+              <TextBox Text="{Binding QuickUnlockSecretKey}" FontFamily="Cascadia Mono, Consolas, monospace"
+                       AutomationProperties.Name="{loc:Tr Settings_CurrentSecretKey}" />
+            </StackPanel>
+            <Button Content="{loc:Tr Settings_QuickUnlockEnable}" Classes="primary" HorizontalAlignment="Left"
+                    Command="{Binding EnableQuickUnlockCommand}"
+                    IsEnabled="{Binding IsBusy, Converter={x:Static converters:BoolConverters.Not}}" />
+          </StackPanel>
+
+          <Button Content="{loc:Tr Settings_QuickUnlockDisable}" HorizontalAlignment="Left"
+                  Command="{Binding DisableQuickUnlockCommand}"
+                  IsVisible="{Binding IsQuickUnlockEnabled}" />
+        </StackPanel>
+      </Border>
+
       <Border Classes="card">
         <StackPanel Spacing="10">
           <TextBlock Text="{loc:Tr Settings_Language}" Classes="h2" />

@@ -1,7 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <!-- The WinRT projection for Windows Hello (UserConsentVerifier) only exists in a windows-TFM build. The plain
+         net10.0 target keeps the head buildable on macOS/Linux, where quick unlock reports "unavailable"
+         (ADR 0009). scripts/build-installer.ps1 publishes the windows target. -->
+    <TargetFrameworks>net10.0;net10.0-windows10.0.19041.0</TargetFrameworks>
+    <SupportedOSPlatformVersion Condition="$(TargetFramework.Contains('-windows'))">10.0.19041.0</SupportedOSPlatformVersion>
+    <!-- Lets a macOS/Linux agent restore and compile the Windows target (it still cannot run it); without this the
+         multi-targeted head fails restore on the macOS CI runners. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <RootNamespace>Arcon.Desktop</RootNamespace>
     <AssemblyName>Arcon</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>

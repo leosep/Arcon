@@ -35,8 +35,11 @@
 - [x] 2.3 Create vault + Emergency Kit PDF + Unlock screens  (kit is printable HTML — ADR 0005)
 - [x] 2.4 Vault list/search/detail/edit, generator UI, TOTP UI
 - [x] 2.5 Auto-lock, clipboard clear, session lifecycle
-- [ ] 2.6 Windows quick unlock (Windows Hello / DPAPI-wrapped QK)
-      — DPAPI already protects local metadata; the QK wrap + Windows Hello prompt are still pending.
+- [x] 2.6 Windows quick unlock (Windows Hello / DPAPI-wrapped QK)
+      - done: `IKeystore`/`IBiometricAuth`/`IBootSession` in Core; DPAPI device key (`device-key.dat`) + AES-GCM wrap of
+        the Vault Key with vault-id/epoch AAD; Hello prompt in the multi-targeted desktop head (ADR 0011); 7-day / reboot
+        / 5-failure / rotation invalidation covered by 11 App tests; the real Hello prompt is still unverified on device
+        (docs/KNOWN-UNVERIFIED.md, docs/08 C10–C15).
 - [ ] 2.7 Settings, security dashboard, import (Bitwarden JSON, CSV), encrypted export
       — settings, imports (Bitwarden JSON + CSV) and the encrypted copy export are done; the security dashboard has
       weak/reused counts but no "old/breached" section yet.

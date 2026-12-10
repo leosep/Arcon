@@ -137,32 +137,93 @@ public sealed class VaultRepository : IDisposable
                    ?? throw new VaultCorruptException("There is no vault file in this folder.");
         var header = VaultContainer.ReadHeader(data);
         var metadata = await ReadMetadataAsync(cancellationToken).ConfigureAwait(false);
-
-        if (metadata?.VaultId is not null &&
-            !string.Equals(metadata.VaultId, header.VaultIdHex, StringComparison.Ordinal))
-        {
-            throw new VaultCorruptException(
-                "This vault file is not the one this device last opened (its vault id changed). Refusing to continue.");
-        }
+        EnsureSameVault(metadata, header);
 
         VaultKeySet? keys = null;
         try
         {
             keys = VaultFactory.Unlock(_crypto, header, masterPassword.Span, secretKey.Span);
-            var document = VaultContainer.Open(_crypto, data, keys, header);
-            EnforceRevision(metadata, document);
-
-            var deviceId = VaultIds.IsValidDeviceId(metadata?.DeviceId) ? metadata!.DeviceId : VaultIds.NewDeviceId(_crypto);
-            var clock = new HlcClock(_clock, deviceId);
-            await WriteMetadataAsync(header, document, deviceId, cancellationToken).ConfigureAwait(false);
-
-            var unlocked = new UnlockedVault(header, keys, document, clock);
+            var unlocked = await CompleteUnlockAsync(header, data, keys, metadata, cancellationToken).ConfigureAwait(false);
             keys = null;
             return unlocked;
         }
         finally
         {
             keys?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Unlocks with an already-unwrapped Vault Key (quick unlock, docs/03 §6). The container's AEAD records still have to
+    /// authenticate, so a wrong or tampered key fails closed like any other bad credential.
+    /// </summary>
+    public async Task<UnlockedVault> UnlockWithVaultKeyAsync(
+        ReadOnlyMemory<byte> vaultKey,
+        CancellationToken cancellationToken = default)
+    {
+        if (vaultKey.Length != VaultCrypto.VaultKeyLength)
+        {
+            throw new ArgumentException("Vault Key must be 32 bytes.", nameof(vaultKey));
+        }
+
+        var data = await _store.ReadAsync(VaultPath, cancellationToken).ConfigureAwait(false)
+                   ?? throw new VaultCorruptException("There is no vault file in this folder.");
+        var header = VaultContainer.ReadHeader(data);
+        var metadata = await ReadMetadataAsync(cancellationToken).ConfigureAwait(false);
+        EnsureSameVault(metadata, header);
+
+        VaultKeySet? keys = null;
+        try
+        {
+            keys = VaultKeySet.Derive(_crypto, vaultKey.Span);
+            var unlocked = await CompleteUnlockAsync(header, data, keys, metadata, cancellationToken).ConfigureAwait(false);
+            keys = null;
+            return unlocked;
+        }
+        finally
+        {
+            keys?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Proves a master password (and Secret Key) against an already-known header: Argon2id, KEK derivation and the
+    /// Vault-Key unwrap tag. No item is decrypted. Throws <see cref="AuthenticationFailedException"/> when it is wrong.
+    /// </summary>
+    public void VerifyCredentials(
+        VaultHeader header,
+        ReadOnlyMemory<char> masterPassword,
+        ReadOnlyMemory<byte> secretKey)
+    {
+        ArgumentNullException.ThrowIfNull(header);
+        using var keys = VaultFactory.Unlock(_crypto, header, masterPassword.Span, secretKey.Span);
+    }
+
+    /// <summary>Shared tail of every unlock: authenticate the records, enforce the revision chain, refresh metadata.</summary>
+    private async Task<UnlockedVault> CompleteUnlockAsync(
+        VaultHeader header,
+        byte[] data,
+        VaultKeySet keys,
+        VaultMetadata? metadata,
+        CancellationToken cancellationToken)
+    {
+        var document = VaultContainer.Open(_crypto, data, keys, header);
+        EnforceRevision(metadata, document);
+
+        var deviceId = VaultIds.IsValidDeviceId(metadata?.DeviceId) ? metadata!.DeviceId : VaultIds.NewDeviceId(_crypto);
+        var clock = new HlcClock(_clock, deviceId);
+        await WriteMetadataAsync(header, document, deviceId, cancellationToken).ConfigureAwait(false);
+
+        return new UnlockedVault(header, keys, document, clock);
+    }
+
+    private static void EnsureSameVault(VaultMetadata? metadata, VaultHeader header)
+    {
+        if (metadata?.VaultId is not null &&
+            !string.Equals(metadata.VaultId, header.VaultIdHex, StringComparison.Ordinal))
+        {
+            throw new VaultCorruptException(
+                "This vault file is not the one this device last opened (its vault id changed). Refusing to continue.");
         }
     }
 

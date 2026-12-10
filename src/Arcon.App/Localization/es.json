@@ -257,5 +257,34 @@
   "Kit_NotIncluded": "Lo que no está en este documento",
   "Kit_NotIncludedPassword": "Tu contraseña maestra. Memorízala o guárdala por separado.",
   "Kit_NotIncludedItems": "Ningún elemento, nota o contraseña de la bóveda.",
-  "Kit_Footer": "Guarda la copia impresa en un lugar físicamente seguro o mantén el archivo en una ubicación sin conexión y cifrada. No lo envíes por correo ni lo subas a un servicio en la nube en texto plano."
+  "Kit_Footer": "Guarda la copia impresa en un lugar físicamente seguro o mantén el archivo en una ubicación sin conexión y cifrada. No lo envíes por correo ni lo subas a un servicio en la nube en texto plano.",
+
+  "Unlock_QuickUnlockButton": "Desbloqueo rápido",
+  "Unlock_QuickUnlockHint": "Usa Windows Hello (o la comprobación biométrica del dispositivo). La contraseña maestra vuelve a ser necesaria tras reiniciar, a los 7 días o después de 5 intentos fallidos.",
+  "Unlock_QuickUnlockReason": "Desbloquea tu bóveda de Arcon",
+  "Unlock_QuickUnlockFailed": "El desbloqueo rápido no pudo autenticar la bóveda. Introduce tu contraseña maestra.",
+  "Unlock_QuickUnlockUnavailable": "El desbloqueo rápido no está disponible para este archivo de bóveda.",
+
+  "QuickUnlock_ReasonNotConfigured": "El desbloqueo rápido no está configurado en este dispositivo.",
+  "QuickUnlock_ReasonBiometricsUnavailable": "Este dispositivo no tiene comprobación biométrica ni credencial de dispositivo, así que no se puede usar el desbloqueo rápido.",
+  "QuickUnlock_ReasonKeystoreUnavailable": "El almacén de claves del sistema no está disponible, así que no se puede usar el desbloqueo rápido.",
+  "QuickUnlock_ReasonExpired": "El desbloqueo rápido ha caducado. Introduce tu contraseña maestra y vuelve a activarlo.",
+  "QuickUnlock_ReasonTooManyAttempts": "El desbloqueo rápido se desactivó tras 5 intentos fallidos. Introduce tu contraseña maestra.",
+  "QuickUnlock_ReasonDeviceChanged": "El desbloqueo rápido se reinició porque el dispositivo se reinició o cambiaron las biometrías registradas. Introduce tu contraseña maestra.",
+  "QuickUnlock_ReasonVaultChanged": "El desbloqueo rápido pertenecía a otra bóveda u otra generación de claves y se ha borrado. Introduce tu contraseña maestra.",
+  "QuickUnlock_ReasonCancelled": "Se canceló el desbloqueo rápido.",
+  "QuickUnlock_ReasonTampered": "Los datos de desbloqueo rápido guardados no se autenticaron y se han borrado. Introduce tu contraseña maestra.",
+  "QuickUnlock_ReasonFailed": "El dispositivo no pudo verificarte. Introduce tu contraseña maestra.",
+
+  "Settings_QuickUnlock": "Desbloqueo rápido",
+  "Settings_QuickUnlockHint": "Guarda junto a la bóveda una clave envuelta por el almacén de claves de este dispositivo para que puedas saltarte la contraseña maestra. No se sube nada. Se borra al desactivarlo, al cambiar la contraseña maestra, a los 7 días, tras reiniciar o después de 5 intentos fallidos.",
+  "Settings_QuickUnlockOn": "Activado. La contraseña maestra vuelve a ser necesaria a los {0} días, tras reiniciar, tras una comprobación fallida o tras rotar las claves.",
+  "Settings_QuickUnlockOff": "Desactivado. Actívalo para desbloquear con Windows Hello en lugar de escribir la contraseña maestra.",
+  "Settings_QuickUnlockUnsupported": "No disponible en este dispositivo: no hay almacén de claves del sistema ni comprobación biométrica o de credencial de dispositivo.",
+  "Settings_QuickUnlockPassword": "Contraseña maestra (para confirmar)",
+  "Settings_QuickUnlockEnable": "Activar el desbloqueo rápido",
+  "Settings_QuickUnlockDisable": "Desactivar el desbloqueo rápido",
+  "Settings_QuickUnlockEnabled": "El desbloqueo rápido está activado en este dispositivo.",
+  "Settings_QuickUnlockDisabled": "El desbloqueo rápido está desactivado; se borraron la clave envuelta y la clave del dispositivo.",
+  "Settings_QuickUnlockNeedPassword": "Introduce tu contraseña maestra para confirmar."
 }

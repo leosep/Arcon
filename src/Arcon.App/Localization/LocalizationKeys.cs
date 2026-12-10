@@ -56,6 +56,23 @@ public static class LocalizationKeys
     public const string Unlock_ErrorWrongWithDelay = "Unlock_ErrorWrongWithDelay";
     public const string Unlock_ErrorVaultRead = "Unlock_ErrorVaultRead";
     public const string Unlock_StatusUnlocked = "Unlock_StatusUnlocked";
+    public const string Unlock_QuickUnlockButton = "Unlock_QuickUnlockButton";
+    public const string Unlock_QuickUnlockHint = "Unlock_QuickUnlockHint";
+    public const string Unlock_QuickUnlockReason = "Unlock_QuickUnlockReason";
+    public const string Unlock_QuickUnlockFailed = "Unlock_QuickUnlockFailed";
+    public const string Unlock_QuickUnlockUnavailable = "Unlock_QuickUnlockUnavailable";
+
+    // Quick unlock policy (docs/03 §6)
+    public const string QuickUnlock_ReasonNotConfigured = "QuickUnlock_ReasonNotConfigured";
+    public const string QuickUnlock_ReasonBiometricsUnavailable = "QuickUnlock_ReasonBiometricsUnavailable";
+    public const string QuickUnlock_ReasonKeystoreUnavailable = "QuickUnlock_ReasonKeystoreUnavailable";
+    public const string QuickUnlock_ReasonExpired = "QuickUnlock_ReasonExpired";
+    public const string QuickUnlock_ReasonTooManyAttempts = "QuickUnlock_ReasonTooManyAttempts";
+    public const string QuickUnlock_ReasonDeviceChanged = "QuickUnlock_ReasonDeviceChanged";
+    public const string QuickUnlock_ReasonVaultChanged = "QuickUnlock_ReasonVaultChanged";
+    public const string QuickUnlock_ReasonCancelled = "QuickUnlock_ReasonCancelled";
+    public const string QuickUnlock_ReasonTampered = "QuickUnlock_ReasonTampered";
+    public const string QuickUnlock_ReasonFailed = "QuickUnlock_ReasonFailed";
 
     // Shell
     public const string Main_LockNow = "Main_LockNow";
@@ -148,6 +165,17 @@ public static class LocalizationKeys
     public const string Settings_ExportDialogTitle = "Settings_ExportDialogTitle";
     public const string Settings_KitDialogTitle = "Settings_KitDialogTitle";
     public const string Settings_KitPlatformNote = "Settings_KitPlatformNote";
+    public const string Settings_QuickUnlock = "Settings_QuickUnlock";
+    public const string Settings_QuickUnlockHint = "Settings_QuickUnlockHint";
+    public const string Settings_QuickUnlockOn = "Settings_QuickUnlockOn";
+    public const string Settings_QuickUnlockOff = "Settings_QuickUnlockOff";
+    public const string Settings_QuickUnlockUnsupported = "Settings_QuickUnlockUnsupported";
+    public const string Settings_QuickUnlockPassword = "Settings_QuickUnlockPassword";
+    public const string Settings_QuickUnlockEnable = "Settings_QuickUnlockEnable";
+    public const string Settings_QuickUnlockDisable = "Settings_QuickUnlockDisable";
+    public const string Settings_QuickUnlockEnabled = "Settings_QuickUnlockEnabled";
+    public const string Settings_QuickUnlockDisabled = "Settings_QuickUnlockDisabled";
+    public const string Settings_QuickUnlockNeedPassword = "Settings_QuickUnlockNeedPassword";
 
     // Generator
     public const string Generator_EntropyPassphrase = "Generator_EntropyPassphrase";

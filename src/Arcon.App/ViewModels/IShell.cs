@@ -15,6 +15,9 @@ public interface IShell
 
     SettingsStore Settings { get; }
 
+    /// <summary>Device-held quick unlock (docs/03 §6). Presentation-neutral: the screens word every reason.</summary>
+    QuickUnlockService QuickUnlock { get; }
+
     IClipboardService Clipboard { get; }
 
     IFileDialogService Dialogs { get; }

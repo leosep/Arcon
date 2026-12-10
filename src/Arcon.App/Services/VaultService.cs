@@ -98,6 +98,61 @@ public sealed class VaultService : IDisposable
         }
     }
 
+    /// <summary>Opens the vault with a Vault Key that the keystore already unwrapped (quick unlock, docs/03 §6).</summary>
+    public async Task UnlockWithVaultKeyAsync(SecureBuffer vaultKey, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(vaultKey);
+
+        var copy = vaultKey.ReadOnlySpan.ToArray();
+        try
+        {
+            var vault = await _repository.UnlockWithVaultKeyAsync(copy, cancellationToken).ConfigureAwait(false);
+            lock (_gate)
+            {
+                Current?.Dispose();
+                Current = vault;
+                RequiresSecretKey = vault.Header.SecretKeyEnabled;
+            }
+        }
+        finally
+        {
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(copy);
+        }
+    }
+
+    /// <summary>
+    /// Re-authenticates the master password (and Secret Key) against the open vault's header, without touching the
+    /// session. Used to require a fresh confirmation before enabling quick unlock. Throws on wrong credentials.
+    /// </summary>
+    public async Task VerifyMasterPasswordAsync(
+        string masterPassword,
+        string? secretKeyText,
+        CancellationToken cancellationToken = default)
+    {
+        var header = (Current ?? throw new InvalidOperationException("The vault is locked.")).Header;
+        SecretKey? parsed = null;
+        byte[]? secretKey = null;
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(secretKeyText))
+            {
+                parsed = SecretKey.Parse(secretKeyText);
+                secretKey = parsed.Bytes.ToArray();
+            }
+
+            var password = masterPassword.AsMemory();
+            var key = secretKey ?? Array.Empty<byte>();
+
+            // Argon2id is deliberately expensive: keep it off the UI thread.
+            await Task.Run(() => _repository.VerifyCredentials(header, password, key), cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (secretKey is not null) System.Security.Cryptography.CryptographicOperations.ZeroMemory(secretKey);
+            parsed?.Dispose();
+        }
+    }
+
     public async Task SaveAsync(CancellationToken cancellationToken = default)
     {
         var vault = Current ?? throw new InvalidOperationException("The vault is locked.");

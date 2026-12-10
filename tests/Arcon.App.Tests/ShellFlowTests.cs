@@ -290,63 +290,6 @@ public sealed class ShellFlowTests
         views.Should().AllSatisfy(view => view.Should().NotBeNull());
     }
 
-    private sealed class TestEnvironment : IDisposable
-    {
-        public TestEnvironment()
-        {
-            // Every assertion in these tests is written in English; the app language is global state.
-            Localizer.Instance.SetCulture(Localizer.English);
-
-            Root = Path.Combine(Path.GetTempPath(), "arcon-app-test-" + Guid.NewGuid().ToString("N"));
-            Paths = new AppPaths(Root);
-            Paths.EnsureCreated();
-
-            Settings = new SettingsStore(Paths);
-            Crypto = new BclCryptoProvider();
-            Repository = new VaultRepository(
-                Paths.VaultDirectory,
-                Crypto,
-                new LocalFileStore(),
-                new NullLocalSecretProtector(),
-                SystemClock.Instance,
-                backupCount: 3);
-
-            Dialogs = new FakeDialogs();
-            Shell = new MainWindowViewModel(
-                new VaultService(Repository, Crypto),
-                Settings,
-                new FakeClipboard(),
-                Dialogs);
-        }
-
-        public string Root { get; }
-
-        public AppPaths Paths { get; }
-
-        public SettingsStore Settings { get; }
-
-        public ICryptoProvider Crypto { get; }
-
-        public VaultRepository Repository { get; }
-
-        public MainWindowViewModel Shell { get; }
-
-        public FakeDialogs Dialogs { get; }
-
-        public void Dispose()
-        {
-            Shell.Dispose();
-            try
-            {
-                if (Directory.Exists(Root)) Directory.Delete(Root, recursive: true);
-            }
-            catch (IOException)
-            {
-                // Test cleanup only.
-            }
-        }
-    }
-
     private sealed class FakeClipboard : IClipboardService
     {
         public string? Content { get; private set; }

@@ -22,6 +22,12 @@ public partial class App : Application
     /// <summary>Set by the platform head before the app starts.</summary>
     public static ILocalSecretProtector LocalSecretProtector { get; set; } = new NullLocalSecretProtector();
 
+    /// <summary>Device-key holder for quick unlock (DPAPI/Keystore/Keychain); null implementation = feature off.</summary>
+    public static IKeystore Keystore { get; set; } = new NullKeystore();
+
+    /// <summary>OS presence check for quick unlock (Windows Hello, BiometricPrompt, LocalAuthentication).</summary>
+    public static IBiometricAuth BiometricAuth { get; set; } = new NullBiometricAuth();
+
     public MainWindowViewModel? Shell { get; private set; }
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -110,10 +116,18 @@ public partial class App : Application
             SystemClock.Instance,
             settings.Current.BackupCount);
 
+        var quickUnlock = new QuickUnlockService(
+            paths.QuickUnlockFile,
+            Keystore,
+            BiometricAuth,
+            SystemClock.Instance,
+            SystemBootSession.Instance);
+
         return new MainWindowViewModel(
             new VaultService(repository, crypto),
             settings,
             new AvaloniaClipboardService(topLevel),
-            new AvaloniaFileDialogService { TopLevelProvider = topLevel });
+            new AvaloniaFileDialogService { TopLevelProvider = topLevel },
+            quickUnlock);
     }
 }

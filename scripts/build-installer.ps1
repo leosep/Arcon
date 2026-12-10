@@ -100,12 +100,17 @@ New-Item -ItemType Directory -Path $artifactsDir -Force | Out-Null
 
 # Restore with the target runtime: without this the asset graph has no RID section, so RID-specific native assets
 # (libSkiaSharp.dll) are left out of the publish output and the app crashes at startup with DllNotFoundException.
+# The head multi-targets net10.0 and net10.0-windows10.0.19041.0 (the latter carries the WinRT projection used by
+# Windows Hello quick unlock); restore covers both, and publish names the Windows target because -o cannot be used
+# with a multi-targeted project.
+$windowsTarget = 'net10.0-windows10.0.19041.0'
 Write-Host 'restore (win-x64)...' -ForegroundColor Cyan
 & $dotnet restore $project -r win-x64
 if ($LASTEXITCODE -ne 0) { throw 'dotnet restore (win-x64) failed.' }
 
 Write-Host 'publish (self-contained folder)...' -ForegroundColor Cyan
 & $dotnet publish $project `
+    -f $windowsTarget `
     -c Release `
     -r win-x64 `
     --self-contained true `

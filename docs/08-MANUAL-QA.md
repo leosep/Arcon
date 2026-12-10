@@ -91,6 +91,12 @@ light and dark theme. Optional but valuable: a VM with 4 GB RAM and a slow disk.
 | C7 | P1 | Unlock, press keys/move the mouse continuously | Does not lock while the user is active (activity monitor works) |
 | C8 | P1 | Lock, close the window, reopen | Starts locked; no item titles visible in any window title |
 | C9 | P2 | Unlock with the vault file renamed/missing | Clear "vault not found" state, no crash, no stack trace |
+| C10 | P0 | Settings → Quick unlock with the master password; lock; press "Quick unlock"; approve the Windows Hello prompt | Vault opens; no master password typed; `vault\quick-unlock.json` exists and `%ARCON_HOME%` contains no plaintext Vault Key (spot-check with a hex editor) |
+| C11 | P0 | On the unlock screen, cancel the Hello prompt, then fail it 5 times | Each cancel returns to the password fields with an explanatory message; the 5th failure deletes the wrap and the device key, hides the button, and the master password still opens the vault |
+| C12 | P1 | Enable quick unlock, restart Windows, reopen Arcón | No quick-unlock button (the master password is required after a reboot); "Quick unlock" can be enabled again afterwards |
+| C13 | P1 | Enable quick unlock, change the master password, lock | Quick unlock is off (deleted, not merely expired); enabling it again asks for the new password |
+| C14 | P1 | Copy a saved `vault\quick-unlock.json` from another vault/epoch into `%ARCON_HOME%\vault`, then launch | "different vault or key generation" notice, the file is deleted, the vault stays locked until the master password is entered |
+| C15 | P2 | Delete `%ARCON_HOME%\device-key.dat`, then press Quick unlock | Refused and the wrap is deleted (the device key is gone); the master password still works. Screenshot the message for the release notes |
 
 ## 6. D — Items: create, read, update, delete *(now)*
 

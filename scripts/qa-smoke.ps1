@@ -237,6 +237,8 @@ $allowed = @(
     '^vault[\\/]vault\.arc$',
     '^vault[\\/]vault\.meta$',
     '^vault[\\/]vault\.arc\.bak-\d+$',
+    '^vault[\\/]quick-unlock\.json$',
+    '^device-key\.dat$',
     '^settings\.json$'
 )
 

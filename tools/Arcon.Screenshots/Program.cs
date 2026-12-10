@@ -3,6 +3,7 @@ using Arcon.App.Services;
 using Arcon.App.ViewModels;
 using Arcon.App.Views;
 using Arcon.Core.Crypto;
+using Arcon.Core.Abstractions;
 using Arcon.Core.Merge;
 using Arcon.Core.Models;
 using Arcon.Storage;
@@ -79,7 +80,13 @@ internal static class Program
             new VaultService(repository, crypto),
             settings,
             new NoopClipboard(),
-            new NoopDialogs());
+            new NoopDialogs(),
+            new QuickUnlockService(
+                paths.QuickUnlockFile,
+                ArconApp.Keystore,
+                ArconApp.BiometricAuth,
+                SystemClock.Instance,
+                SystemBootSession.Instance));
 
         var window = new MainWindow { Width = 1180, Height = 780 };
         window.DataContext = shell;
