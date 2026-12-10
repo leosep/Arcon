@@ -1,4 +1,4 @@
-# ADR 0008 — Desktop OAuth redirect via a raw loopback `TcpListener`
+# ADR 0009 — Desktop OAuth redirect via a raw loopback `TcpListener`
 
 Status: Accepted (2026-12-10)
 

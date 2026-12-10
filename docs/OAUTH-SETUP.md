@@ -13,7 +13,7 @@ tested (roadmap 4.1), and tokens are stored only in the OS-protected token store
 | Rule | Where |
 |---|---|
 | Least-privilege scope: app folder / app data only, never whole-drive | docs/04 §3 |
-| Redirect: desktop = `http://127.0.0.1:<ephemeral port>/callback`, mobile = custom scheme (`arcon://oauth/callback`) | ADR 0008 |
+| Redirect: desktop = `http://127.0.0.1:<ephemeral port>/callback`, mobile = custom scheme (`arcon://oauth/callback`) | ADR 0009 |
 | `state` is CSPRNG-generated and compared with `CryptographicOperations.FixedTimeEquals`, single-use | `OAuthFlow.ValidateCallback` |
 | Code verifier is single-use; a failed exchange restarts the flow | `OAuthFlow.ExchangeCodeAsync` |
 | No `client_secret` anywhere, including token requests | `OAuthFlowTests` asserts the form never contains it |

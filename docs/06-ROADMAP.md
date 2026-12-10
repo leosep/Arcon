@@ -58,7 +58,7 @@
 ## Phase 4 — Cloud sync
 - [x] 4.1 OAuth PKCE helper (desktop loopback, mobile custom scheme / platform auth browser)
       — `Arcon.Sync.OAuth`: S256 verifier/challenge (RFC 7636 vector), CSPRNG state checked with
-      `FixedTimeEquals`, single-use code verifier, 127.0.0.1-only single-callback `TcpListener` (ADR 0008) and a
+      `FixedTimeEquals`, single-use code verifier, 127.0.0.1-only single-callback `TcpListener` (ADR 0009) and a
       custom-scheme builder for mobile; no client secret anywhere.
 - [x] 4.2 ITokenStore on Windows/Android
       — `ITokenStore` (opaque protected blobs, provider+vault scoped) with a DPAPI `WindowsDpapiTokenStore`
