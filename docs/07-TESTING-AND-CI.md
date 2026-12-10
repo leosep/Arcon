@@ -14,19 +14,28 @@ machine (ADR 0007). The gates below are therefore run by hand before a build is 
   (scan test), `dotnet list Arcon.sln package --vulnerable --include-transitive`, and a secret scan of the diff
   (`gitleaks detect` if installed; otherwise review staged changes by hand).
 - **Performance**: unlock time benchmark (BenchmarkDotNet) on Windows; manual on Android.
+- **Manual QA**: the playbook in [docs/08-MANUAL-QA.md](08-MANUAL-QA.md) is the human gate for anything automatic tests
+  cannot see (installer, clipboard, focus order, screen readers, DPI, real provider accounts). `scripts/qa-smoke.ps1`
+  automates its mechanical half: build, tests, vulnerable packages, isolated-profile launch, on-disk leak scan, "no
+  outbound network" and the optional installer install/launch/uninstall cycle.
 
 ## Local release checklist
 1. `dotnet build Arcon.sln` — 0 warnings (warnings are errors).
 2. `dotnet test Arcon.sln` — all green.
 3. `dotnet list Arcon.sln package --vulnerable --include-transitive` — no advisories.
-4. `powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1` — portable zip + setup in `artifacts/`.
-5. Silent install/uninstall smoke test (see the README): the app starts, the uninstaller removes the program folder and
-   leaves `%APPDATA%\Arcon` intact.
+4. `powershell -ExecutionPolicy Bypass -File scripts\qa-smoke.ps1 -Installer` — every automated check PASS; the script
+   builds the artifacts and runs the silent install → start → uninstall cycle in an isolated `ARCON_HOME` profile.
+5. The manual pass in `docs/08-MANUAL-QA.md`, recorded in `docs/qa/<date>-<version>.md`. Every P0 and P1 case must PASS;
+   a FAIL is a release blocker until it is fixed or explicitly accepted in writing.
 6. Upload the two artefacts to a GitHub release and update the version in `README.md`.
 
-Android (roadmap 3.x) needs `dotnet workload install android` and JDK 17, and is built with
-`dotnet publish -c Release -f net10.0-android`. macOS/iOS cannot be produced on Windows; they stay unverified until a Mac
-or a borrowed machine is available (`docs/KNOWN-UNVERIFIED.md`).
+Android (roadmap 3.x) is buildable on this machine: `dotnet workload install android` (into the user-local .NET 10 SDK), JDK 17
+and Android SDK **platform 36** (`dotnet build src/Arcon.Android -t:InstallAndroidDependencies -f net10.0-android
+-p:AndroidSdkDirectory="%LOCALAPPDATA%\Android\Sdk" -p:AcceptAndroidSDKLicenses=true` once). Build the APK with
+`dotnet build src/Arcon.Android -c Debug` and install it on a connected phone with
+`dotnet build src/Arcon.Android -t:Install` (or `adb install -r`). The Android head stays outside `Arcon.sln` (ADR 0004).
+macOS/iOS cannot be produced on Windows; they stay unverified until a Mac or a borrowed machine is available
+(`docs/KNOWN-UNVERIFIED.md`).
 
 ## Definition of Done (per task)
 Builds clean (0 warnings) · tests added & green · docs/roadmap updated · security review against the docs/02 §6 checklist

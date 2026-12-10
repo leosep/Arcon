@@ -12,6 +12,9 @@
       plus the installer install/uninstall smoke test.
 - [x] 0.4 ADR 0002: Argon2id library spike (must run on Windows+Android; iOS AOT compile in CI)
       — Konscious 1.3.1 (managed) chosen and pinned; vectors verified independently. ADR 0002.
+- [x] 0.5 Release gate: manual QA playbook (`docs/08-MANUAL-QA.md`) + `scripts/qa-smoke.ps1` (build, tests, package audit,
+      isolated-profile launch, on-disk leak scan, no outbound network, optional installer install/uninstall) + an
+      `ARCON_HOME` override so QA and portable runs never touch the real vault.
 
 ## Phase 1 — Core crypto & vault (Windows-testable, no UI)
 - [x] 1.1 `ICryptoProvider` + implementation (Argon2id, HKDF, AES-GCM, RNG) with RFC/NIST test vectors
@@ -50,6 +53,8 @@
 
 ## Phase 3 — Android (testable on user's phone)
 - [ ] 3.1 Android head, responsive layout for phone
+      — the head **builds** now (workload + Android SDK platform 36 installed; APK 18.3 MB) and the `ApplicationIcon`
+      CS7065 failure is fixed; the responsive phone layout is still desktop-only and nothing has run on hardware yet.
 - [ ] 3.2 Keystore + BiometricPrompt quick unlock
 - [ ] 3.3 FLAG_SECURE, sensitive clipboard, background lock, back-stack safety
 - [ ] 3.4 Tune Argon2id for mobile, performance pass
