@@ -174,7 +174,15 @@ public enum SyncStatus
 }
 
 /// <summary>
-/// Outcome of one verified sync. Counts/revisions are non-secret; never includes keys, titles or item data.
+/// One item that diverged on both sides. The winner is in the vault and the loser's password is preserved in the item's
+/// history (ADR 0010); this record is what a UI lists. <see cref="Title"/> is secret (docs/02 §1): never log it, never
+/// persist it and never send it to a provider.
+/// </summary>
+public sealed record SyncConflictInfo(string ItemId, string Title);
+
+/// <summary>
+/// Outcome of one verified sync. Revisions, the ETag and the attempt count are non-secret. The <see cref="Conflicts"/>
+/// entries carry item titles, which are secret: keep them in memory for the UI only, never in logs or telemetry.
 /// </summary>
 public sealed record SyncOutcome(
     SyncStatus Status,
@@ -182,4 +190,4 @@ public sealed record SyncOutcome(
     ulong RemoteRevision,
     string? RemoteETag,
     int Attempts,
-    int Conflicts);
+    IReadOnlyList<SyncConflictInfo> Conflicts);

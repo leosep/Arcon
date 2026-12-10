@@ -157,7 +157,7 @@ public sealed class SyncEngine : IDisposable
                 localDocument.Manifest.Revision,
                 uploaded.ETag,
                 1,
-                0);
+                Array.Empty<SyncConflictInfo>());
         }
         finally
         {
@@ -188,7 +188,7 @@ public sealed class SyncEngine : IDisposable
             await EnsureLocalUnchangedAsync(original, cancellationToken).ConfigureAwait(false);
             var uploaded = await UploadAsync(remotePath, original, ifMatchEtag: null, cancellationToken).ConfigureAwait(false);
             await CommitStateAsync(localHeader, localDocument, uploaded.ETag, cancellationToken).ConfigureAwait(false);
-            return new SyncOutcome(SyncStatus.PushedLocal, localDocument.Manifest.Revision, localDocument.Manifest.Revision, uploaded.ETag, attempt, 0);
+            return new SyncOutcome(SyncStatus.PushedLocal, localDocument.Manifest.Revision, localDocument.Manifest.Revision, uploaded.ETag, attempt, Array.Empty<SyncConflictInfo>());
         }
 
         var localChanged = state is null || !HashesEqual(state.LastManifestHash, localDocument.SealedManifestHash);
@@ -197,7 +197,7 @@ public sealed class SyncEngine : IDisposable
         if (!remoteMaybeChanged && !localChanged)
         {
             // ETag unchanged and nothing local to push: nothing to do (docs/04 §5 step 1).
-            return new SyncOutcome(SyncStatus.NoChanges, localDocument.Manifest.Revision, localDocument.Manifest.Revision, remoteInfo.ETag, attempt, 0);
+            return new SyncOutcome(SyncStatus.NoChanges, localDocument.Manifest.Revision, localDocument.Manifest.Revision, remoteInfo.ETag, attempt, Array.Empty<SyncConflictInfo>());
         }
 
         if (!remoteMaybeChanged)
@@ -205,7 +205,7 @@ public sealed class SyncEngine : IDisposable
             await EnsureLocalUnchangedAsync(original, cancellationToken).ConfigureAwait(false);
             var uploaded = await UploadAsync(remotePath, original, remoteInfo.ETag, cancellationToken).ConfigureAwait(false);
             await CommitStateAsync(localHeader, localDocument, uploaded.ETag, cancellationToken).ConfigureAwait(false);
-            return new SyncOutcome(SyncStatus.PushedLocal, localDocument.Manifest.Revision, localDocument.Manifest.Revision, uploaded.ETag, attempt, 0);
+            return new SyncOutcome(SyncStatus.PushedLocal, localDocument.Manifest.Revision, localDocument.Manifest.Revision, uploaded.ETag, attempt, Array.Empty<SyncConflictInfo>());
         }
 
         var remoteBytes = await DownloadAsync(remotePath, cancellationToken).ConfigureAwait(false);
@@ -219,7 +219,7 @@ public sealed class SyncEngine : IDisposable
             await _fileStore.WriteAtomicAsync(_options.LocalVaultPath, remoteBytes, cancellationToken).ConfigureAwait(false);
             _attemptWrittenBytes = remoteBytes;
             await CommitStateAsync(localHeader, remoteDocument, remoteInfo.ETag, cancellationToken).ConfigureAwait(false);
-            return new SyncOutcome(SyncStatus.PulledRemote, remoteDocument.Manifest.Revision, remoteDocument.Manifest.Revision, remoteInfo.ETag, attempt, 0);
+            return new SyncOutcome(SyncStatus.PulledRemote, remoteDocument.Manifest.Revision, remoteDocument.Manifest.Revision, remoteInfo.ETag, attempt, Array.Empty<SyncConflictInfo>());
         }
 
         var merge = MergeEngine.Merge(localDocument, remoteDocument, _hlcClock);
@@ -244,7 +244,9 @@ public sealed class SyncEngine : IDisposable
             merge.Document.Manifest.Revision,
             upload.ETag,
             attempt,
-            merge.Conflicts.Count);
+            merge.Conflicts
+                .Select(c => new SyncConflictInfo(c.ItemId, c.Title))
+                .ToList());
     }
 
     /// <summary>Everything pulled from the cloud is untrusted until authenticated here (docs/04 §1, §5 step 2).</summary>

@@ -119,7 +119,7 @@ public sealed class SyncEngineTests
         var outcome = await harness.SyncAsync();
 
         outcome.Status.Should().Be(SyncStatus.Merged);
-        outcome.Conflicts.Should().Be(0);
+        outcome.Conflicts.Should().BeEmpty();
 
         var merged = vault.OpenLocal();
         merged.Find(localItem.Id).Should().NotBeNull("the local edit survives the merge");
@@ -154,7 +154,9 @@ public sealed class SyncEngineTests
         var outcome = await harness.SyncAsync();
 
         outcome.Status.Should().Be(SyncStatus.Merged);
-        outcome.Conflicts.Should().Be(1, "the user must be told which item diverged");
+        var conflict = outcome.Conflicts.Should().ContainSingle("the user must be told which item diverged").Which;
+        conflict.ItemId.Should().Be(original.Id, "a UI can open the conflicting item by id");
+        conflict.Title.Should().Be("Bank");
 
         var winner = vault.OpenLocal().Find(original.Id)!;
         winner.Payload.Login!.Password.Should().Be("remote-new", "the newer HLC wins");
