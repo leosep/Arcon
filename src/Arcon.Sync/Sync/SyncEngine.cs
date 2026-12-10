@@ -33,6 +33,9 @@ public sealed class SyncEngine : IDisposable
     private readonly RetryPolicy _retry;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
+    /// <summary>Bytes this attempt wrote locally, so a failure rolls back only our own output (never a user edit).</summary>
+    private byte[]? _attemptWrittenBytes;
+
     public SyncEngine(
         ISyncProvider provider,
         VaultKeySet keys,
@@ -107,8 +110,8 @@ public sealed class SyncEngine : IDisposable
                 catch (Exception ex)
                 {
                     // Roll the local file back to the verified bytes we started with: a failed sync must not leave a
-                    // half-pushed revision behind (docs/04 §7).
-                    await TryRestoreAsync(original, cancellationToken).ConfigureAwait(false);
+                    // half-pushed revision behind (docs/04 §7). Bytes a concurrent user edit produced are never undone.
+                    await TryRestoreAsync(original, _attemptWrittenBytes, cancellationToken).ConfigureAwait(false);
                     if (attempt >= _retry.MaxAttempts || !IsRetryable(ex)) throw;
                     await _delay.DelayAsync(_retry.DelayFor(attempt), cancellationToken).ConfigureAwait(false);
                 }
@@ -135,10 +138,14 @@ public sealed class SyncEngine : IDisposable
         CancellationToken cancellationToken)
     {
         var vaultIdHex = localHeader.VaultIdHex;
+        _attemptWrittenBytes = null;
+        await EnsureLocalUnchangedAsync(original, cancellationToken).ConfigureAwait(false);
+
         var remoteInfo = await _provider.GetInfoAsync(remotePath, cancellationToken).ConfigureAwait(false);
 
         if (remoteInfo is null)
         {
+            await EnsureLocalUnchangedAsync(original, cancellationToken).ConfigureAwait(false);
             var uploaded = await UploadAsync(remotePath, original, ifMatchEtag: null, cancellationToken).ConfigureAwait(false);
             await CommitStateAsync(localHeader, localDocument, uploaded.ETag, cancellationToken).ConfigureAwait(false);
             return new SyncOutcome(SyncStatus.PushedLocal, localDocument.Manifest.Revision, localDocument.Manifest.Revision, uploaded.ETag, attempt, 0);
@@ -155,6 +162,7 @@ public sealed class SyncEngine : IDisposable
 
         if (!remoteMaybeChanged)
         {
+            await EnsureLocalUnchangedAsync(original, cancellationToken).ConfigureAwait(false);
             var uploaded = await UploadAsync(remotePath, original, remoteInfo.ETag, cancellationToken).ConfigureAwait(false);
             await CommitStateAsync(localHeader, localDocument, uploaded.ETag, cancellationToken).ConfigureAwait(false);
             return new SyncOutcome(SyncStatus.PushedLocal, localDocument.Manifest.Revision, localDocument.Manifest.Revision, uploaded.ETag, attempt, 0);
@@ -167,7 +175,9 @@ public sealed class SyncEngine : IDisposable
         {
             // Only the cloud moved. The remote bytes were authenticated above, so adopting them is safe and keeps the
             // local file byte-identical to the remote (no needless re-encryption or upload).
+            await EnsureLocalUnchangedAsync(original, cancellationToken).ConfigureAwait(false);
             await _fileStore.WriteAtomicAsync(_options.LocalVaultPath, remoteBytes, cancellationToken).ConfigureAwait(false);
+            _attemptWrittenBytes = remoteBytes;
             await CommitStateAsync(localHeader, remoteDocument, remoteInfo.ETag, cancellationToken).ConfigureAwait(false);
             return new SyncOutcome(SyncStatus.PulledRemote, remoteDocument.Manifest.Revision, remoteDocument.Manifest.Revision, remoteInfo.ETag, attempt, 0);
         }
@@ -181,7 +191,9 @@ public sealed class SyncEngine : IDisposable
             : localDocument.SealedManifestHash;
 
         var mergedBytes = SealAndVerify(localHeader, merge.Document);
+        await EnsureLocalUnchangedAsync(original, cancellationToken).ConfigureAwait(false);
         await _fileStore.WriteAtomicAsync(_options.LocalVaultPath, mergedBytes, cancellationToken).ConfigureAwait(false);
+        _attemptWrittenBytes = mergedBytes;
 
         var upload = await UploadAsync(remotePath, mergedBytes, remoteInfo.ETag, cancellationToken).ConfigureAwait(false);
         await CommitStateAsync(localHeader, merge.Document, upload.ETag, cancellationToken).ConfigureAwait(false);
@@ -309,21 +321,38 @@ public sealed class SyncEngine : IDisposable
         await _stateStore.SaveAsync(_provider.Id, header.VaultIdHex, state, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task TryRestoreAsync(byte[] original, CancellationToken cancellationToken)
+    /// <summary>
+    /// Refuses to continue if the local file is no longer the snapshot this attempt opened. Runs right before every write
+    /// and before uploading a snapshot, so a save that lands mid-sync can never be thrown away without an error.
+    /// </summary>
+    private async Task EnsureLocalUnchangedAsync(byte[] original, CancellationToken cancellationToken)
+    {
+        var current = await _fileStore.ReadAsync(_options.LocalVaultPath, cancellationToken).ConfigureAwait(false);
+        if (current is null || !current.AsSpan().SequenceEqual(original))
+        {
+            throw new LocalVaultChangedException(
+                "The vault was edited while syncing. Nothing was overwritten; run the sync again to include that edit.");
+        }
+    }
+
+    private async Task TryRestoreAsync(byte[] original, byte[]? writtenDuringAttempt, CancellationToken cancellationToken)
     {
         try
         {
             var current = await _fileStore.ReadAsync(_options.LocalVaultPath, cancellationToken).ConfigureAwait(false);
             if (current is not null && current.AsSpan().SequenceEqual(original)) return;
+
+            // If this attempt never wrote, there is nothing of ours to undo. If the file changed after our write, it is
+            // a user edit: keep it. Only our own verified output is rolled back.
+            if (writtenDuringAttempt is null) return;
+            if (current is not null && !current.AsSpan().SequenceEqual(writtenDuringAttempt)) return;
+
             await _fileStore.WriteAtomicAsync(_options.LocalVaultPath, original, cancellationToken).ConfigureAwait(false);
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // Best effort: the file we may have written is itself a verified vault, so the user still sees valid data.
-        }
-        catch (UnauthorizedAccessException)
-        {
-            // Same as above.
+            // Best effort, and it must never replace the original sync error: the bytes we may have written are a verified
+            // vault too, so the user still sees valid data.
         }
     }
 

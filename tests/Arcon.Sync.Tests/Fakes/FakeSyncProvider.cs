@@ -47,6 +47,9 @@ internal sealed class FakeSyncProvider : ISyncProvider
     /// <summary>Invoked when a conflict is injected, so a test can simulate a competing writer.</summary>
     public Action<FakeSyncProvider>? OnConflict { get; set; }
 
+    /// <summary>Invoked after a download is served, so a test can simulate a local save racing the sync.</summary>
+    public Action<FakeSyncProvider>? OnDownload { get; set; }
+
     public int GetInfoCalls { get; private set; }
 
     public int DownloadCalls { get; private set; }
@@ -160,6 +163,7 @@ internal sealed class FakeSyncProvider : ISyncProvider
             RevokeAfterNextDownload = false;
         }
 
+        OnDownload?.Invoke(this);
         return Task.FromResult<Stream>(new MemoryStream(bytes, writable: false));
     }
 

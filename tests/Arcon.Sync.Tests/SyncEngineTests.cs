@@ -285,6 +285,42 @@ public sealed class SyncEngineTests
     }
 
     [Fact]
+    public async Task ALocalEditDuringTheSync_IsNotOverwritten_AndTheSyncFailsLoudly()
+    {
+        using var vault = SyncTestVault.Create(SyncTestVault.Login("GitHub", "hunter2", Wall));
+        using var harness = new SyncHarness(vault);
+        await harness.SyncAsync();
+
+        var baseDocument = vault.OpenLocal();
+        vault.EditLocal(
+            document => document.Items.Add(new VaultItem(SyncTestVault.Login("Local item", "local-pass", Wall + 1000))),
+            Wall + 1000);
+
+        var peerDocument = baseDocument.Clone();
+        peerDocument.Items.Add(new VaultItem(SyncTestVault.Login("Remote item", "remote-pass", Wall + 1000)));
+        harness.Provider.Put(harness.RemotePath, vault.SealPeer(peerDocument, Wall + 1000));
+
+        // The user saves another edit while the engine is downloading and merging.
+        var savedDuringSync = SyncTestVault.Login("Saved while syncing", "user-pass", Wall + 2000);
+        byte[]? racedBytes = null;
+        harness.Provider.OnDownload = _ =>
+        {
+            vault.EditLocal(document => document.Items.Add(new VaultItem(savedDuringSync)), Wall + 2000);
+            racedBytes = vault.ReadLocal();
+        };
+
+        var act = () => harness.SyncAsync();
+        await act.Should().ThrowAsync<LocalVaultChangedException>("a silent overwrite would lose the user's edit");
+
+        harness.Provider.UploadCalls.Should().Be(1, "the stale snapshot is never uploaded");
+        harness.State.SaveCount.Should().Be(1, "an aborted sync records no rollback marker");
+        vault.ReadLocal().Should().Equal(racedBytes!, "the user's bytes must still be on disk");
+        var current = vault.OpenLocal();
+        current.Find(savedDuringSync.Id).Should().NotBeNull("the failing sync must not roll the edit back");
+        current.Items.Should().HaveCount(3);
+    }
+
+    [Fact]
     public async Task RetriesStopAfterFiveAttemptsByDefault()
     {
         using var vault = SyncTestVault.Create();

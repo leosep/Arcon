@@ -83,6 +83,18 @@ public sealed class SyncConflictException : ArconException
     }
 }
 
+/// <summary>
+/// The local vault file changed while a sync was running (the user saved an edit). Pushing the snapshot the sync started
+/// from would silently throw that edit away, so the sync fails closed instead. Not retryable: start a new sync, which
+/// reads the current bytes.
+/// </summary>
+public sealed class LocalVaultChangedException : ArconException
+{
+    public LocalVaultChangedException(string message) : base(message)
+    {
+    }
+}
+
 /// <summary>Injected delay so retry/backoff tests are instant and deterministic (no Thread.Sleep).</summary>
 public interface IAsyncDelay
 {
