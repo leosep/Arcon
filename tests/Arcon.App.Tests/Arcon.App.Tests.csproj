@@ -19,6 +19,7 @@
     <ProjectReference Include="..\..\src\Arcon.App\Arcon.App.csproj" />
     <ProjectReference Include="..\..\src\Arcon.Core\Arcon.Core.csproj" />
     <ProjectReference Include="..\..\src\Arcon.Storage\Arcon.Storage.csproj" />
+    <ProjectReference Include="..\..\src\Arcon.Desktop\Arcon.Desktop.csproj" />
   </ItemGroup>
 
   <ItemGroup>

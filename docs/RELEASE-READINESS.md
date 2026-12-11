@@ -51,8 +51,10 @@ powershell -ExecutionPolicy Bypass -File scripts\qa-smoke.ps1 -Installer
    `docs/qa/<date>-<version>-manual.md`. It only writes down what the tester answers; it never marks a case PASS.
 2. **Windows Hello has never been shown.** The dev machine has no enrolled biometric/PIN, so cases C10–C15 are unrun and
    the whole `WindowsHelloBiometricAuth` path is `// UNVERIFIED-ON-DEVICE`.
-3. **DPAPI device key + quick unlock** has only been exercised with an in-memory fake keystore (`DpapiKeystore` round-trip
-   with a real DPAPI blob, and the "copy the wrap to another user" case, are unrun).
+3. **Windows Hello has never been shown, and the DPAPI key has not been copied across accounts.** `DpapiKeystore` and
+   `DpapiLocalSecretProtector` now run against the real Windows DPAPI in 7 App tests (creation, wrap/unwrap, AAD, tamper,
+   deletion), so the on-disk format is verified; what no test on this box can exercise is the OS prompt itself (no
+   enrolled biometric/PIN, cases C10–C15 unrun) and a DPAPI blob copied to another Windows user (docs/08 C14/C15).
 4. **A full docs/02 §6 security review pass** (roadmap 6.7) and a signed-build decision review. The SBOM part of 6.7 is
    done (`scripts\make-sbom.ps1`); the independent review is not.
 5. **Cloud sync is not user-reachable.** The engine and the providers are not wired into the UI (roadmap 4.7), so the
