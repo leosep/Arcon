@@ -91,7 +91,7 @@ recovery escrow — if the master password and the Secret Key are both lost, the
 | `src/Arcon.App` | Avalonia shared UI: views, view models, services, theme |
 | `src/Arcon.Sync` | Sync engine, merge-by-HLC, OAuth PKCE, the provider contract and the OneDrive provider (fake-Graph tests only) |
 | `src/Arcon.Desktop` | Windows/macOS/Linux head (DPAPI metadata protection, DPAPI quick-unlock key, Windows Hello prompt) |
-| `tests/` | Core (158), Storage (14), Sync (128) and headless App (45) tests |
+| `tests/` | Core (161), Storage (14), Sync (128) and headless App (46) tests |
 | `tools/Arcon.Screenshots` | Renders the README screenshots from the real views (headless Avalonia + Skia, not in the solution) |
 | `installer/arcon.iss` | Inno Setup script for the per-user Windows installer |
 | `scripts/build-installer.ps1` | Local build of the portable zip and the installer (no CI/CD) |

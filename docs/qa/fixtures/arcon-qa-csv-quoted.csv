@@ -1,0 +1,8 @@
+name,url,username,password,notes,folder,favorite,totp,type,unknown_column
+"Bank, personal",https://bank.example.com,me@example.com,"p,a""ss,word","line one
+line two",Finance,true,,,ignored
+"Wifi hint",,,,"first line
+second, with comma",,false,,note,x
+"Card",,,4111111111111111,exp 1/31,,false,,card,x
+"Café ☕ 日本語",https://例子.测试,üser@example.com,Zx9!Mango-Quartz-77-Bridge-Lantern-Field,"nota con acentos: ñ á é",,false,,,
+,,,,solo una nota sin título,,false,,,

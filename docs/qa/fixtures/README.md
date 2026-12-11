@@ -33,8 +33,19 @@ exclusion applies to **age** only (a card number can never be "rotated"), which 
 `PasswordAuditTests.Evaluate_DoesNotCallACardNumberAnOldPassword`. This is why the clean fixture has no card: any card
 makes a vault "not clean" by design.
 
+## CSV quoting (F8, F9)
+
+| File | What it exercises |
+|---|---|
+| `arcon-qa-csv-quoted.csv` | 4 rows + 1 reported skip: a quoted comma in the title, a password with a comma and a doubled quote (`p,a""ss,word`), an embedded newline in notes, `type=note` (body, not notes field), `type=card` (number comes from the password column), unicode title/URL/username/notes, and a row with no title/username/URL that must be skipped with a message |
+| `arcon-qa-csv-broken.csv` | An unterminated quoted field: the import must fail with a clear message and add **nothing** |
+
+Expected result of importing the quoted file: 4 items, one warning (the skipped row), `1 item(s)` in the status message.
+Import it **twice** for F9: the vault ends with 8 items, because imports never de-duplicate and never overwrite
+(docs/00 §3.1).
+
 ## Keeping these files honest
 
-`tests/Arcon.Core.Tests/QaFixtureTests.cs` imports these exact files and asserts every number above, including the
-clock-shifted `Old` set. If a fixture or the audit changes, the test fails instead of a tester discovering the mismatch
-in the middle of a manual pass.
+`tests/Arcon.Core.Tests/QaFixtureTests.cs` and `QaCsvFixtureTests.cs` import these exact files and assert every number
+above, including the clock-shifted `Old` set and each awkward CSV field. If a fixture or the audit changes, the test
+fails instead of a tester discovering the mismatch in the middle of a manual pass.

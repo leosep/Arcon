@@ -29,19 +29,20 @@ Agent: list every platform-specific code path here that could not be run locally
 
 ## Verified
 
-* Core crypto/vault/merge/import/URL matching: 158 tests (RFC 5869, NIST GCM, independently recomputed Argon2id vectors,
+* Core crypto/vault/merge/import/URL matching: 161 tests (RFC 5869, NIST GCM, independently recomputed Argon2id vectors,
   tamper matrix, plus the `PasswordAudit` weak/reused/old rules: zero and future stamps, cards excluded from "old",
   determinism for a given clock). 7 of them are the roadmap 6.6 fuzz properties over the CSV, Bitwarden JSON,
   TOTP/otpauth and vault-header parsers and the two regression cases they produced (empty/one-character TOTP secret).
-  The last 5 import the `docs/qa/fixtures/*.json` files used by the manual dashboard cases and assert the exact finding
-  counts they promise, including the clock-shift that produces an "old" password.
+  The last 8 import the `docs/qa/fixtures/` files used by the manual import and dashboard cases and assert the exact
+  values and finding counts they promise (F7, F8, F9, F13–F18), including the clock-shift that produces an "old"
+  password.
 * Storage: 14 tests (round-trip, replay/rollback, tamper, plaintext-leak scan over every file in the vault folder).
 * Sync: 128 tests (RFC 7636 PKCE vector, state/PKCE single use, loopback listener end-to-end including the bound
   endpoint and the per-connection timeouts, DPAPI token store with an on-disk plaintext scan, the real
   token-store/state-store composition, docs/04 §5 engine behaviours and all §7 breach drills, and 36 OneDrive provider
   contract tests against the fake Graph/Entra server: token containment, 401 refresh, `invalid_grant`, `If-Match`/412,
   caps, pagination).
-* App: 45 headless Avalonia tests (setup → save → lock → unlock, missing Secret Key, search scope, master password change,
+* App: 46 headless Avalonia tests (setup → save → lock → unlock, missing Secret Key, search scope, master password change,
   quick unlock: enable → device-held unwrap → disable, 5 failed Hello prompts, expiry, reboot, foreign epoch, tampered
   wrap, no-biometrics / no-keystore affordance, wrapped file never contains the Vault Key, password change wipes it,
   every XAML view loads, localization contract: en/es key-set equality, key coverage for C# and XAML, no hardcoded view

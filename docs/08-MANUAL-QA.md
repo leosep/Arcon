@@ -148,7 +148,7 @@ months forward; the README explains it. The three files are asserted by `tests/A
 | F6 | P1 | Export encrypted copy | Writes the container bytes; opening the file in a text editor shows no plaintext; status message says "Encrypted copy saved" |
 | F7 | P1 | Import a Bitwarden JSON export (logins + notes + folders + TOTP) | Items, folders, TOTP and URLs arrive correctly; unsupported types are reported, not silently dropped |
 | F8 | P1 | Import a CSV with quoted commas, embedded newlines and `""` escapes | Values parse exactly; a malformed file fails with a clear message and imports nothing |
-| F9 | P1 | Import the same file twice | Documented behaviour: either duplicates are kept (stated) or skipped (stated); never crashes |
+| F9 | P1 | Import the same file twice | Duplicates are kept and counted (docs/00 §3.1); never crashes and never overwrites |
 | F10 | P1 | Switch language English → Español → English | Whole UI switches immediately (no restart), survives a restart, no mixed-language screen |
 | F11 | P2 | "System" language option | Follows Windows language at next start |
 | F12 | P1 | Emergency Kit re-export from Settings | Same content as at creation, current date, still no master password |

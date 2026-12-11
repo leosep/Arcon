@@ -288,6 +288,27 @@ public sealed class ShellFlowTests
     }
 
     [AvaloniaFact]
+    public async Task Import_CsvTwice_KeepsBothCopiesAndSaysHowManyArrived()
+    {
+        using var environment = new TestEnvironment();
+        var vault = await CreateVaultAsync(environment);
+
+        var csv = "name,url,username,password\n" +
+            "Mail,https://mail.example,alice,Tr0ub4dour&3-Correct-Horse-Battery-Staple\n";
+        var settings = new SettingsViewModel(environment.Shell, vault);
+
+        environment.Dialogs.NextOpen = ("passwords.csv", "csv", csv);
+        await settings.ImportCommand.ExecuteAsync(null);
+        environment.Dialogs.NextOpen = ("passwords.csv", "csv", csv);
+        await settings.ImportCommand.ExecuteAsync(null);
+
+        // docs/00 §3.1: no de-duplication and no overwrite; the user sees the count of every import.
+        settings.HasError.Should().BeFalse();
+        settings.SuccessMessage.Should().Contain("1 item(s)");
+        vault.Items.Should().HaveCount(2);
+    }
+
+    [AvaloniaFact]
     public async Task ExportEncryptedCopy_WritesTheContainerBytesNotPlaintext()
     {
         using var environment = new TestEnvironment();

@@ -19,17 +19,7 @@ public sealed class QaFixtureTests
     /// <summary>Every imported item is stamped "now" by UnlockedVault.AddItem; the fixtures are judged the same way.</summary>
     private static readonly HlcStamp Stamp = new(Now.ToUnixTimeMilliseconds(), 0, "qa-fixture");
 
-    private static string FixturePath(string name)
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Arcon.sln")))
-        {
-            directory = directory.Parent;
-        }
-
-        directory.Should().NotBeNull($"Arcon.sln must be reachable from {AppContext.BaseDirectory}");
-        return Path.Combine(directory!.FullName, "docs", "qa", "fixtures", name);
-    }
+    private static string FixturePath(string name) => QaFixtures.Path(name);
 
     private static VaultDocument Import(string name, out ImportResult result)
     {

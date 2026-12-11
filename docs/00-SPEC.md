@@ -18,6 +18,9 @@ Min OS: Windows 10, macOS 12, Android 8 (API 26), iOS 15.
 - Password & passphrase generator (CSPRNG, configurable, EFF wordlist).
 - TOTP (RFC 6238) generator with copy and countdown.
 - Import: Bitwarden JSON, KeePass KDBX (read), 1Password 1pux, Chrome/Firefox/Edge CSV, generic CSV.
+  Importing never overwrites an existing item and never de-duplicates: importing the same file twice keeps both copies,
+  and the result message states how many items arrived. Import never carries the file's creation dates, so every imported
+  item is "created now" (which is why a password-health "old password" cannot come from an import).
   Export: encrypted Arcon backup (default), plain CSV/JSON only after re-auth + loud warning.
 - Optional HIBP Pwned Passwords check via k-anonymity (only first 5 SHA-1 hex chars leave the device), opt-in.
 
