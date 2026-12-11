@@ -122,6 +122,10 @@
       one-character secret decoded to a zero-byte HMAC key (every item would show the same code). 6.4 and 6.5 remain
       open.
 - [ ] 6.7 Full security review (docs/02 §6), SBOM, signed releases, third-party audit prep
+      — SBOM done 2026-12-11: `scripts/make-sbom.ps1` writes SPDX 2.2 for the published win-x64 payload with Microsoft
+      `sbom-tool` (84 packages from `src/`, 234 files) and asserts the `Arcon.exe` checksum in the manifest against the
+      file on disk. Signed releases are accepted as an exception by [ADR 0012](adr/0012-release-signing.md). **Still
+      open:** the independent review against the docs/02 §6 checklist and audit prep.
 
 ## Phase 7 — Autofill & extras
 - [ ] 7.1 Android AutofillService  7.2 iOS Credential Provider  7.3 Passkeys research

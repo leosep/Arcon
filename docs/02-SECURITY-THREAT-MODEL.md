@@ -45,6 +45,7 @@ cloud off · export requires re-auth · screenshots blocked on mobile.
 - [ ] OAuth: PKCE S256, `state` validated, loopback/custom-scheme redirect, minimal scopes
 - [ ] No plaintext in temp dirs, backups, crash dumps (scan test)
 - [ ] Clipboard expiry works on each platform; FLAG_SECURE verified on Android
-- [ ] `dotnet list package --vulnerable --include-transitive` clean; SBOM generated
+- [x] `dotnet list package --vulnerable --include-transitive` clean; SBOM generated (`scripts/make-sbom.ps1`, SPDX 2.2 of
+      the published payload; the committed record is `docs/qa/sbom/`)
 - [ ] Fuzz/property tests for parsers, merge, envelope
 - [ ] Release artifacts signed; reproducible build notes

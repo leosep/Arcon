@@ -38,7 +38,7 @@ powershell -ExecutionPolicy Bypass -File scripts\qa-smoke.ps1 -Installer
 | OAuth: PKCE S256, `state` validated, loopback redirect, least privilege | **DONE (no live provider yet)** | RFC 7636 vector, single-use state/verifier, 127.0.0.1-only listener with deadlines (ADR 0009) |
 | No plaintext in temp, backups or crash dumps | **DONE** | Storage test scans every file in the vault folder; smoke script scans the isolated profile |
 | Clipboard expiry per platform; FLAG_SECURE on Android | **WINDOWS ONLY** | Mobile implementations are roadmap 3.3/5.2; not verified |
-| Package audit clean, SBOM generated | **PARTIAL** | Audit clean; **no SBOM yet** (roadmap 6.7) |
+| Package audit clean, SBOM generated | **DONE** | Audit clean; SPDX 2.2 SBOM for the shipped payload by `scripts\make-sbom.ps1` (Microsoft `sbom-tool` 4.1.13, `-bc src` so test-only packages stay out): 84 packages, 234 files, and the `Arcon.exe` checksum in the SBOM is asserted against the file on disk. The Android head is a `src/` project, so its packages are in the graph too; release notes say so |
 | Fuzz/property tests for parsers, merge, envelope | **DONE** | FsCheck properties over CSV/Bitwarden/TOTP/vault-header parsers, plus the existing merge/HLC properties; found and fixed two real defects (empty TOTP secret, one-character secret) |
 | Signed release artefacts, reproducible build notes | **EXCEPTION** | Unsigned by [ADR 0012](adr/0012-release-signing.md); SHA-256 published with each build; no reproducibility check run yet |
 
@@ -53,7 +53,8 @@ powershell -ExecutionPolicy Bypass -File scripts\qa-smoke.ps1 -Installer
    the whole `WindowsHelloBiometricAuth` path is `// UNVERIFIED-ON-DEVICE`.
 3. **DPAPI device key + quick unlock** has only been exercised with an in-memory fake keystore (`DpapiKeystore` round-trip
    with a real DPAPI blob, and the "copy the wrap to another user" case, are unrun).
-4. **SBOM + a full docs/02 §6 security review pass** (roadmap 6.7) and a signed-build decision review.
+4. **A full docs/02 §6 security review pass** (roadmap 6.7) and a signed-build decision review. The SBOM part of 6.7 is
+   done (`scripts\make-sbom.ps1`); the independent review is not.
 5. **Cloud sync is not user-reachable.** The engine and the providers are not wired into the UI (roadmap 4.7), so the
    shipped app has no sync screen. That is consistent with "local-only 1.0", but it must be stated in the release notes,
    and 1.0 must not be announced as "syncs with OneDrive".

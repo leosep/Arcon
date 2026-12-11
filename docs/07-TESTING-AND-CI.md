@@ -37,7 +37,12 @@ The live status of every gate below (with the last result and the evidence) is t
    a FAIL is a release blocker until it is fixed or explicitly accepted in writing. Drive it with
    `powershell -ExecutionPolicy Bypass -File scripts\qa-checklist.ps1 -Launch` (`-Resume` to continue another day); it
    writes `docs/qa/<date>-<version>-manual.md` and exits 2 while any included P0/P1 is not PASS.
-6. Upload the two artefacts to a GitHub release and update the version in `README.md`.
+6. `powershell -ExecutionPolicy Bypass -File scripts\make-sbom.ps1` — SPDX 2.2 SBOM of the published payload
+   (`artifacts/sbom/_manifest/spdx_2.2/manifest.spdx.json`). It needs the pinned tool once:
+   `dotnet tool install --global Microsoft.Sbom.DotNetTool --version 4.1.13` (the version is recorded in
+   `.config/dotnet-tools.json` and the script refuses to run with a different one). The script fails if the dependency
+   graph is empty or if the `Arcon.exe` checksum in the manifest does not match the file on disk.
+7. Upload the two artefacts **plus the SBOM and its `.sha256`** to a GitHub release and update the version in `README.md`.
 
 Android (roadmap 3.x) is buildable on this machine: `dotnet workload install android` (into the user-local .NET 10 SDK), JDK 17
 and Android SDK **platform 36** (`dotnet build src/Arcon.Android -t:InstallAndroidDependencies -f net10.0-android

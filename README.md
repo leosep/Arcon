@@ -95,7 +95,11 @@ recovery escrow — if the master password and the Secret Key are both lost, the
 | `tools/Arcon.Screenshots` | Renders the README screenshots from the real views (headless Avalonia + Skia, not in the solution) |
 | `installer/arcon.iss` | Inno Setup script for the per-user Windows installer |
 | `scripts/build-installer.ps1` | Local build of the portable zip and the installer (no CI/CD) |
+| `scripts/make-sbom.ps1` | SPDX 2.2 SBOM of the published payload (release step 6 of docs/07) |
+| `scripts/qa-smoke.ps1` | Automated smoke gates, optionally including the install → start → uninstall cycle |
+| `scripts/qa-checklist.ps1` | Drives the manual pass (docs/08), writes `docs/qa/<date>-<version>-manual.md`, exits 2 on a blocker |
 | `scripts/make-icon.ps1` | Regenerates `src/Arcon.App/Assets/arcon.ico` (window, `Arcon.exe`, installer) |
+| `docs/qa/fixtures/` | Synthetic import files for the manual import and password-health cases (asserted by tests) |
 
 ## Build and run (Windows)
 
@@ -134,6 +138,16 @@ Portable only (no Inno Setup needed):
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1 -SkipInstaller
 ```
+
+The release also carries an SPDX 2.2 SBOM of the published payload, generated from it (not from the source tree alone):
+
+```powershell
+dotnet tool install --global Microsoft.Sbom.DotNetTool --version 4.1.13   # once, pinned in .config/dotnet-tools.json
+powershell -ExecutionPolicy Bypass -File scripts\make-sbom.ps1
+```
+
+It writes `artifacts/sbom/_manifest/spdx_2.2/manifest.spdx.json`, lists every shipping project under `src/` (tests are
+excluded on purpose) and fails if the `Arcon.exe` checksum it records does not match the file on disk.
 
 Requirements: the .NET 10 SDK pinned by `global.json`, and [Inno Setup 6](https://jrsoftware.org/isdl.php) for the `.exe`
 (`-SkipInstaller` skips it). The first run downloads the .NET runtime packs; every cache, package and scratch file is kept
@@ -211,6 +225,7 @@ $env:ARCON_HOME = "$env:TEMP\arcon-qa"   # Arcon uses this instead of %APPDATA%\
 * Cloud sync has no UI and no registered OAuth app yet: everything is tested against fakes, so treat 0.9.1 as local-only.
   The browser extension (Chrome/Edge/Brave/Firefox, see `docs/adr/0006-browser-integration.md`), mobile heads and
   passkeys are future phases.
-* The binaries are unsigned and there is no SBOM yet (roadmap 6.7); [docs/RELEASE-READINESS.md](docs/RELEASE-READINESS.md)
-  lists every gate that is still open.
+* The binaries are unsigned (accepted by [ADR 0012](docs/adr/0012-release-signing.md)); an SPDX SBOM is generated from the
+  published payload by `scripts/make-sbom.ps1`. [docs/RELEASE-READINESS.md](docs/RELEASE-READINESS.md) lists every gate
+  that is still open.
 
