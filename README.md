@@ -27,6 +27,10 @@ Every build is produced locally on a Windows machine (there is no CI) and attach
 Both Windows files are self-contained (no .NET runtime needed) and unsigned, so SmartScreen warns on first run: choose
 *More info* → *Run anyway*. The download size is ~37 MB (setup) and ~51 MB (portable) because they bundle the runtime.
 
+Current builds are **pre-1.0 evaluation builds**: the automated gates are green, but the manual QA pass in
+[docs/08-MANUAL-QA.md](docs/08-MANUAL-QA.md) has not been executed yet, so read
+[docs/RELEASE-READINESS.md](docs/RELEASE-READINESS.md) before trusting real passwords to them.
+
 ## Screenshots
 
 Rendered from the real views by `tools/Arcon.Screenshots` (headless Avalonia with the Skia backend): the tool creates a
