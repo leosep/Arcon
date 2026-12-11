@@ -114,7 +114,13 @@
 
 ## Phase 6 — More providers & hardening
 - [ ] 6.1 WebDAV/Nextcloud  6.2 S3-compatible  6.3 Box/pCloud
-- [ ] 6.4 HIBP opt-in  6.5 KDBX/1pux import  6.6 Fuzzing of parsers
+- [x] 6.4 HIBP opt-in  6.5 KDBX/1pux import  6.6 Fuzzing of parsers
+      — 6.6 done 2026-12-11: FsCheck properties over the CSV, Bitwarden JSON, TOTP/otpauth and vault-header parsers
+      (`tests/Arcon.Core.Tests/ParserFuzzTests.cs`) assert "fail closed with a documented error, bounded result, no other
+      exception type". They immediately found two defects, both fixed: an empty TOTP secret surfaced as
+      `ArgumentException` (the item editor only catches `FormatException`, so the editor could crash) and a
+      one-character secret decoded to a zero-byte HMAC key (every item would show the same code). 6.4 and 6.5 remain
+      open.
 - [ ] 6.7 Full security review (docs/02 §6), SBOM, signed releases, third-party audit prep
 
 ## Phase 7 — Autofill & extras

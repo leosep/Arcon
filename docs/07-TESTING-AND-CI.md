@@ -5,7 +5,10 @@ machine (ADR 0007). The gates below are therefore run by hand before a build is 
 
 ## Testing pyramid
 - **Unit (Core)**: crypto vectors, format, merge, generator, TOTP. Target >90% line coverage in Core, 100% of crypto paths.
-- **Property-based (FsCheck)**: serialize/deserialize round trip, merge commutativity/idempotence/associativity, envelope tamper.
+- **Property-based (FsCheck)**: serialize/deserialize round trip, merge commutativity/idempotence/associativity, envelope tamper,
+  and the parser fuzz contract (roadmap 6.6): CSV, Bitwarden JSON, TOTP/otpauth and the vault header must either return a
+  result inside the documented limits or fail closed with a `FormatException`/`ArconException` — any other exception type
+  is a defect. This is what found the empty/one-character TOTP secret bugs.
 - **Negative/tamper tests**: every byte-flip class in docs/03 §8.
 - **Breach drills** (docs/04 §7) as integration tests with a fake provider.
 - **Provider contract tests**: shared test suite run against each provider's fake HTTP server (WireMock.Net or in-proc handler).
@@ -20,6 +23,9 @@ machine (ADR 0007). The gates below are therefore run by hand before a build is 
   outbound network" and the optional installer install/launch/uninstall cycle.
 
 ## Local release checklist
+The live status of every gate below (with the last result and the evidence) is tracked in
+[docs/RELEASE-READINESS.md](RELEASE-READINESS.md); update it whenever a gate changes.
+
 1. `dotnet build Arcon.sln` — 0 warnings (warnings are errors).
 2. `dotnet test Arcon.sln` — all green.
 3. `dotnet list Arcon.sln package --vulnerable --include-transitive` — no advisories.
