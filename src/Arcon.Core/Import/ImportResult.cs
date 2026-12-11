@@ -46,7 +46,9 @@ public static class ImportLimits
     {
         if (byteCount > MaxFileBytes)
         {
-            throw new ArgumentOutOfRangeException(nameof(byteCount), "The import file is larger than the 32 MiB limit.");
+            // A file the user picked is user input, not a programming error: the UI catches FormatException and shows
+            // this message. An ArgumentOutOfRangeException here would escape the import command and crash the screen.
+            throw new FormatException("The import file is larger than the 32 MiB limit.");
         }
     }
 }

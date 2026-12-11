@@ -184,6 +184,9 @@ public sealed class ImporterTests
     {
         var tooBig = new string('a', ImportLimits.MaxFileBytes + 1);
         var csv = () => CsvImporter.Parse(tooBig);
-        csv.Should().Throw<ArgumentOutOfRangeException>();
+        var json = () => BitwardenJsonImporter.Parse(tooBig);
+        // FormatException, not ArgumentOutOfRangeException: the import command in the UI only catches the former.
+        csv.Should().Throw<FormatException>().WithMessage("*32 MiB*");
+        json.Should().Throw<FormatException>().WithMessage("*32 MiB*");
     }
 }
