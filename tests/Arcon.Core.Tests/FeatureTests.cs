@@ -74,6 +74,23 @@ public sealed class TotpTests
         var parse = () => TotpConfig.Parse("otpauth://hotp/x?secret=JBSWY3DPEHPK3PXP");
         parse.Should().Throw<FormatException>();
     }
+
+    /// <summary>
+    /// Regression for the fuzz pass (roadmap 6.6): an empty secret typed in the item editor escapes the editor's
+    /// <c>catch (FormatException)</c> if it is reported as an ArgumentException, and a one-character secret decodes to a
+    /// zero-byte HMAC key, i.e. every item in the vault would show the same 30-second code.
+    /// </summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("\t\n")]
+    [InlineData("A")]
+    [InlineData("- -")]
+    public void RejectsEmptyAndDegenerateTotpSecretsAsFormatErrors(string secret)
+    {
+        var parse = () => TotpConfig.Parse(secret);
+        parse.Should().Throw<FormatException>();
+    }
 }
 
 public sealed class GeneratorTests

@@ -18,8 +18,14 @@ public sealed record TotpConfig(string SecretBase32, int Digits = 6, int PeriodS
 {
     public static TotpConfig Parse(string value)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
+        // Malformed *user input* is a format problem, not a programming error: callers (the item editor) catch
+        // FormatException and show "invalid secret", so an empty/whitespace value must not escape as ArgumentException.
+        ArgumentNullException.ThrowIfNull(value);
         var trimmed = value.Trim();
+        if (trimmed.Length == 0)
+        {
+            throw new FormatException("The TOTP secret is empty.");
+        }
         if (!trimmed.StartsWith("otpauth://", StringComparison.OrdinalIgnoreCase))
         {
             return new TotpConfig(NormalizeSecret(trimmed));
@@ -72,7 +78,11 @@ public sealed record TotpConfig(string SecretBase32, int Digits = 6, int PeriodS
         }
 
         if (builder.Length == 0) throw new FormatException("The TOTP secret is empty.");
-        return builder.ToString();
+        var normalized = builder.ToString();
+
+        // Fail at entry, not at the first code: a secret too short to form a key would show the same code everywhere.
+        _ = TotpGenerator.DecodeBase32(normalized);
+        return normalized;
     }
 
     private static Dictionary<string, string> ParseQuery(string query)
@@ -206,6 +216,9 @@ public static class TotpGenerator
                 output.Add((byte)((value >> bits) & 0xFF));
             }
         }
+
+        // 5 bits cannot fill one byte: the key would be empty and every code would be the same 30-second constant.
+        if (output.Count == 0) throw new FormatException("The Base32 secret is too short to make a key.");
 
         return output.ToArray();
     }
