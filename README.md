@@ -3,11 +3,14 @@
 A zero-knowledge, offline-first password manager in C# / .NET 10 with Avalonia UI (Windows, macOS, Linux, Android, iOS from
 one codebase). Cloud sync is optional and always end-to-end encrypted: providers only ever store opaque ciphertext.
 
-> Status: **pre-release**. Core crypto, the vault format, local storage, the Windows desktop app, en/es localization, the
-> security dashboard and the quick-unlock path are implemented and tested; import/export works. The sync engine
-> (OAuth PKCE, merge by HLC, breach drills) is built but has no live provider yet. The Android/iOS heads and the browser
-> extension are not built yet, and the real Windows Hello prompt has never been exercised on a device.
-> See [docs/06-ROADMAP.md](docs/06-ROADMAP.md) and [docs/KNOWN-UNVERIFIED.md](docs/KNOWN-UNVERIFIED.md).
+> Status: **pre-release (0.9.1)**. Core crypto, the vault format, local storage, the Windows desktop app, en/es
+> localization, the security dashboard, import/export and the quick-unlock path are implemented and tested. The sync
+> engine (OAuth PKCE, merge by HLC, breach drills) and the **OneDrive provider** are built and covered by contract tests
+> against a fake Microsoft Graph, but no Entra app is registered yet and the sync screen is not wired into the UI, so
+> this build is local-only. The Android/iOS heads and the browser extension are not built yet, and the real Windows Hello
+> prompt has never been exercised on a device. Release status per gate:
+> [docs/RELEASE-READINESS.md](docs/RELEASE-READINESS.md). See [docs/06-ROADMAP.md](docs/06-ROADMAP.md) and
+> [docs/KNOWN-UNVERIFIED.md](docs/KNOWN-UNVERIFIED.md).
 
 ## Download
 
@@ -17,12 +20,12 @@ Every build is produced locally on a Windows machine (there is no CI) and attach
 
 | Platform | File | What it is |
 |---|---|---|
-| Windows 10/11 x64 | `Arcon-Setup-0.9.0-win-x64.exe` | Per-user installer: no admin rights, Start-menu shortcut, uninstaller |
-| Windows 10/11 x64 | `Arcon-0.9.0-win-x64.zip` | Portable: unzip anywhere and run `Arcon.exe` |
+| Windows 10/11 x64 | `Arcon-Setup-0.9.1-win-x64.exe` | Per-user installer: no admin rights, Start-menu shortcut, uninstaller |
+| Windows 10/11 x64 | `Arcon-0.9.1-win-x64.zip` | Portable: unzip anywhere and run `Arcon.exe` |
 | macOS, Linux, Android, iOS | — | **Not available yet.** Android is roadmap 3.x, macOS/iOS 5.x; they cannot be built on this machine |
 
 Both Windows files are self-contained (no .NET runtime needed) and unsigned, so SmartScreen warns on first run: choose
-*More info* → *Run anyway*. The download size is ~34 MB (setup) and ~45 MB (portable) because they bundle the runtime.
+*More info* → *Run anyway*. The download size is ~37 MB (setup) and ~51 MB (portable) because they bundle the runtime.
 
 ## Screenshots
 
@@ -86,9 +89,9 @@ recovery escrow — if the master password and the Secret Key are both lost, the
 | `src/Arcon.Core` | Crypto, vault format, models, merge engine, generator, TOTP. No UI, no IO, no platform APIs |
 | `src/Arcon.Storage` | Atomic file store, vault repository, rolling backups, rollback metadata |
 | `src/Arcon.App` | Avalonia shared UI: views, view models, services, theme |
-| `src/Arcon.Sync` | Sync engine, merge-by-HLC, OAuth PKCE and the provider contract (no live provider yet) |
+| `src/Arcon.Sync` | Sync engine, merge-by-HLC, OAuth PKCE, the provider contract and the OneDrive provider (fake-Graph tests only) |
 | `src/Arcon.Desktop` | Windows/macOS/Linux head (DPAPI metadata protection, DPAPI quick-unlock key, Windows Hello prompt) |
-| `tests/` | Core (141), Storage (14), Sync (92) and headless App (43) tests |
+| `tests/` | Core (153), Storage (14), Sync (128) and headless App (45) tests |
 | `tools/Arcon.Screenshots` | Renders the README screenshots from the real views (headless Avalonia + Skia, not in the solution) |
 | `installer/arcon.iss` | Inno Setup script for the per-user Windows installer |
 | `scripts/build-installer.ps1` | Local build of the portable zip and the installer (no CI/CD) |
@@ -166,9 +169,13 @@ dotnet test Arcon.sln
 
 * `Arcon.Core.Tests` — RFC 5869 HKDF, NIST AES-256-GCM, independently recomputed Argon2id vectors, Secret Key round-trip,
   2SKD hierarchy, master-password change, vault container golden files, byte-by-byte tamper matrix, generator/TOTP
-  properties, HLC merge idempotence/commutativity.
+  properties, HLC merge idempotence/commutativity, and FsCheck fuzz properties over every importer plus the vault header
+  (any malformed file must fail closed with a `FormatException`/`ArconException`, never anything else).
 * `Arcon.Storage.Tests` — round-trip, rolling backups, replay/rollback detection, tamper rejection, corrupt metadata,
   plaintext-leak scan, device-id stability.
+* `Arcon.Sync.Tests` — PKCE/loopback OAuth, DPAPI token store with an on-disk plaintext scan, the single-file sync engine
+  with the docs/04 §7 breach drills, and the OneDrive provider against a fake Graph/Entra server (token containment,
+  refresh, `If-Match`/412, upload/download caps, pagination).
 * `Arcon.App.Tests` — headless Avalonia: setup → save → lock → unlock, missing Secret Key, search scope, master password
   change, import (Bitwarden JSON + CSV), encrypted export, all XAML views load, and the localization contract (identical
   en/es key sets, every key used from C# or XAML exists, no hardcoded text in views, culture switching re-reads the UI).
@@ -201,4 +208,9 @@ $env:ARCON_HOME = "$env:TEMP\arcon-qa"   # Arcon uses this instead of %APPDATA%\
 * Not audited. Do not store critical real passwords in it yet.
 * macOS/iOS have never been built or run here (Windows + Android only). Roads for that are in the roadmap and
   `docs/KNOWN-UNVERIFIED.md`.
-* Cloud sync, the browser extension (Chrome/Edge/Brave/Firefox, see `docs/adr/0006-browser-integration.md`), mobile heads and passkeys are future phases.
+* Cloud sync has no UI and no registered OAuth app yet: everything is tested against fakes, so treat 0.9.1 as local-only.
+  The browser extension (Chrome/Edge/Brave/Firefox, see `docs/adr/0006-browser-integration.md`), mobile heads and
+  passkeys are future phases.
+* The binaries are unsigned and there is no SBOM yet (roadmap 6.7); [docs/RELEASE-READINESS.md](docs/RELEASE-READINESS.md)
+  lists every gate that is still open.
+

@@ -1,11 +1,11 @@
-﻿; Arcon per-user installer (Inno Setup 6). No administrator rights, no services, no registry keys outside HKCU.
+; Arcon per-user installer (Inno Setup 6). No administrator rights, no services, no registry keys outside HKCU.
 ; Built locally by scripts/build-installer.ps1 -- there is no CI/CD pipeline for releases.
 ;
 ; The uninstaller never touches %APPDATA%\Arcon: the encrypted vault, its rolling backups and settings survive an
 ; uninstall on purpose (a reinstall or a repair must not destroy the user's data).
 
 #ifndef AppVersion
-  #define AppVersion "0.9.0"
+  #define AppVersion "0.9.1"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\artifacts\publish\win-x64"
