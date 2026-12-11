@@ -74,8 +74,9 @@ with an owner-only ACL as recommended in docs/KNOWN-UNVERIFIED.md (not hardened 
 
 ## After registering
 
-* Put the client id in the provider class as a `const string`; treat it as public. Add a comment stating that it is not
-  a secret.
+* Put the client id in the provider options as a public value — `OneDriveOptions.ClientId` (`src/Arcon.Sync/Providers/`),
+  never a secret, never in the repository history if it can be avoided. An empty or malformed id makes the provider fail
+  closed **before** any request is sent (`OneDriveOptions.IsConfigured`), so a half-configured build cannot start a flow.
 * Walk the flow once per provider by hand and confirm the redirect arrives at `127.0.0.1` (desktop) or the custom scheme
   (mobile), and that the token store file contains no plaintext token (the token-store test does this for DPAPI).
 * Record the registered redirect URIs in the release notes: changing the port for Dropbox breaks existing builds.
@@ -86,10 +87,12 @@ with an owner-only ACL as recommended in docs/KNOWN-UNVERIFIED.md (not hardened 
 
 | Item | State |
 |---|---|
-| PKCE helper + loopback listener + custom scheme builder (4.1) | implemented, 46 tests |
+| PKCE helper + loopback listener + custom scheme builder (4.1) | implemented, RFC 7636 vector + listener end-to-end tests |
 | OS-protected token store (Windows DPAPI, 4.2) | implemented; Android Keystore and Apple Keychain pending 3.2 / 5.2 |
-| OneDrive / Google Drive / Dropbox providers (4.4–4.6) | **not implemented yet** — this document is the input for them |
-| Sync UI and multi-provider redundancy (4.7) | not implemented yet |
+| OneDrive provider (4.4) | **implemented and tested against a fake Graph**, 36 contract tests; needs the Entra client id and one real sign-in before it can be called done |
+| Google Drive / Dropbox providers (4.5–4.6) | not implemented (after 1.0) |
+| Sync UI and multi-provider redundancy (4.7) | not implemented yet — the shipped app has no sync screen |
 
-Until a provider is registered, sync is exercised end to end against the in-memory test provider
-(`tests/Arcon.Sync.Tests/Fakes/FakeSyncProvider.cs`) plus the docs/04 §7 breach drills.
+Until a real client id exists, sync is exercised end to end against the in-memory test provider
+(`tests/Arcon.Sync.Tests/Fakes/FakeSyncProvider.cs`), the fake Graph/Entra server
+(`tests/Arcon.Sync.Tests/Fakes/FakeOneDriveServer.cs`) plus the docs/04 §7 breach drills.

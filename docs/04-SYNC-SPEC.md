@@ -42,6 +42,9 @@ public values (PKCE, no client secret in the app). NEVER embed client secrets.
 /Arcon/<vault_id>/changes/<device_id>-<seq>.arcc   (v2: encrypted change journals, reduces conflicts)
 ```
 File names carry no meaning (use vault_id random hex). No plaintext names like "passwords".
+These paths are **relative to the provider's app folder**, not to the drive root: with the least-privilege scopes in §3
+(`Files.ReadWrite.AppFolder`, `drive.appdata`, Dropbox "App folder") the app cannot see or address anything outside it.
+The OneDrive provider maps `/Arcon/<id>/vault.arc` onto `…/me/drive/special/approot:/Arcon/<id>/vault.arc`.
 
 ## 5. Sync algorithm (MVP, single-file with item-level merge)
 1. `GetInfo` remote. If etag unchanged since last sync and no local changes -> done.
@@ -66,6 +69,10 @@ Notes on the limits of step 5 (implemented in roadmap 4.3):
   or Vault Key rotation, docs/03 §2). It is **refused**, not merged, with `VaultReKeyedException`. Recovering needs the
   explicit `SyncEngine.ReplaceRemoteWithLocalAsync` (`If-Match`, resets the rollback marker) after the user confirmed
   which copy to keep.
+* `Retry-After` is **not** honoured: a 429 or a 5xx becomes `SyncNetworkException` and the step-4 policy applies (at most
+  five attempts, exponential backoff with CSPRNG jitter), which is bounded and cannot be used by a provider to stall the
+  app indefinitely. If honouring the header becomes desirable, `SyncNetworkException` needs to carry a suggested delay and
+  the engine must still cap it (roadmap 4.7).
 
 ## 6. Triggers
 On unlock, on item save (debounced 3 s), periodic when foreground (5 min), manual "Sync now", on network regained.
