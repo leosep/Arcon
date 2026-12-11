@@ -1,0 +1,54 @@
+{
+  "encrypted": false,
+  "folders": [
+    { "id": "f1", "name": "QA" }
+  ],
+  "items": [
+    {
+      "type": 1,
+      "name": "QA Healthy 1",
+      "notes": "Expected: the dashboard says there is nothing to fix.",
+      "favorite": false,
+      "folderId": "f1",
+      "login": {
+        "username": "healthy.one@example.com",
+        "password": "Tr0ub4dour&3-Correct-Horse-Battery-Staple",
+        "totp": null,
+        "uris": [{ "uri": "https://one.example.com" }]
+      }
+    },
+    {
+      "type": 1,
+      "name": "QA Healthy 2",
+      "notes": "Expected: the dashboard says there is nothing to fix.",
+      "favorite": false,
+      "folderId": "f1",
+      "login": {
+        "username": "healthy.two@example.com",
+        "password": "Zx9!Mango-Quartz-77-Bridge-Lantern-Field",
+        "totp": null,
+        "uris": [{ "uri": "https://two.example.com" }]
+      }
+    },
+    {
+      "type": 1,
+      "name": "QA Healthy 3",
+      "notes": "Expected: the dashboard says there is nothing to fix.",
+      "favorite": false,
+      "folderId": "f1",
+      "login": {
+        "username": "healthy.three@example.com",
+        "password": "Wm4#Harbor-Quartz-91-Velvet-Crown",
+        "totp": null,
+        "uris": [{ "uri": "https://three.example.com" }]
+      }
+    },
+    {
+      "type": 2,
+      "name": "QA Healthy note",
+      "notes": "No password here either.",
+      "favorite": false,
+      "secureNote": { "type": 0 }
+    }
+  ]
+}

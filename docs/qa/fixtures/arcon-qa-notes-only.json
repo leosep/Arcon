@@ -1,0 +1,35 @@
+{
+  "encrypted": false,
+  "folders": [
+    { "id": "f1", "name": "QA" }
+  ],
+  "items": [
+    {
+      "type": 2,
+      "name": "QA Note one",
+      "notes": "Only notes in this vault. The dashboard must say there is nothing to audit, never that the vault is clean.",
+      "favorite": false,
+      "folderId": "f1",
+      "secureNote": { "type": 0 }
+    },
+    {
+      "type": 2,
+      "name": "QA Note two",
+      "notes": "A password-looking string in a note body is not audited: 123456.",
+      "favorite": false,
+      "folderId": "f1",
+      "secureNote": { "type": 0 }
+    },
+    {
+      "type": 4,
+      "name": "QA Identity",
+      "notes": "No password field at all.",
+      "favorite": false,
+      "identity": {
+        "firstName": "QA",
+        "lastName": "Tester",
+        "email": "qa@example.com"
+      }
+    }
+  ]
+}

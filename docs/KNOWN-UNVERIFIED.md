@@ -29,10 +29,12 @@ Agent: list every platform-specific code path here that could not be run locally
 
 ## Verified
 
-* Core crypto/vault/merge/import/URL matching: 153 tests (RFC 5869, NIST GCM, independently recomputed Argon2id vectors,
+* Core crypto/vault/merge/import/URL matching: 158 tests (RFC 5869, NIST GCM, independently recomputed Argon2id vectors,
   tamper matrix, plus the `PasswordAudit` weak/reused/old rules: zero and future stamps, cards excluded from "old",
-  determinism for a given clock). 12 of them are the roadmap 6.6 fuzz properties over the CSV, Bitwarden JSON,
+  determinism for a given clock). 7 of them are the roadmap 6.6 fuzz properties over the CSV, Bitwarden JSON,
   TOTP/otpauth and vault-header parsers and the two regression cases they produced (empty/one-character TOTP secret).
+  The last 5 import the `docs/qa/fixtures/*.json` files used by the manual dashboard cases and assert the exact finding
+  counts they promise, including the clock-shift that produces an "old" password.
 * Storage: 14 tests (round-trip, replay/rollback, tamper, plaintext-leak scan over every file in the vault folder).
 * Sync: 128 tests (RFC 7636 PKCE vector, state/PKCE single use, loopback listener end-to-end including the bound
   endpoint and the per-connection timeouts, DPAPI token store with an on-disk plaintext scan, the real

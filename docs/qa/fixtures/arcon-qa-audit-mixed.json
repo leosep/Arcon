@@ -1,0 +1,114 @@
+{
+  "encrypted": false,
+  "folders": [
+    { "id": "f1", "name": "QA" }
+  ],
+  "items": [
+    {
+      "type": 1,
+      "name": "QA Weak",
+      "notes": "Expected: listed under weak passwords.",
+      "favorite": false,
+      "folderId": "f1",
+      "login": {
+        "username": "weak@example.com",
+        "password": "123456",
+        "totp": null,
+        "uris": [{ "uri": "https://weak.example.com" }]
+      }
+    },
+    {
+      "type": 1,
+      "name": "QA Shared A",
+      "notes": "Expected: listed under reused passwords, shared with B and C.",
+      "favorite": true,
+      "folderId": "f1",
+      "login": {
+        "username": "shared.a@example.com",
+        "password": "Tr0ub4dour&3-Correct-Horse-Battery-Staple",
+        "totp": "JBSWY3DPEHPK3PXP",
+        "uris": [{ "uri": "https://a.example.com" }]
+      },
+      "fields": [
+        { "name": "PIN", "value": "4821", "type": 1 }
+      ]
+    },
+    {
+      "type": 1,
+      "name": "QA Shared B",
+      "notes": "Expected: listed under reused passwords, shared with A and C.",
+      "favorite": false,
+      "folderId": "f1",
+      "login": {
+        "username": "shared.b@example.com",
+        "password": "Tr0ub4dour&3-Correct-Horse-Battery-Staple",
+        "totp": null,
+        "uris": [{ "uri": "https://b.example.com" }]
+      }
+    },
+    {
+      "type": 1,
+      "name": "QA Shared C",
+      "notes": "Expected: listed under reused passwords, shared with A and B.",
+      "favorite": false,
+      "folderId": "f1",
+      "login": {
+        "username": "shared.c@example.com",
+        "password": "Tr0ub4dour&3-Correct-Horse-Battery-Staple",
+        "totp": null,
+        "uris": [{ "uri": "https://c.example.com" }]
+      }
+    },
+    {
+      "type": 1,
+      "name": "QA Distinct",
+      "notes": "Expected: in no list while the clock is real. Becomes old after the clock shift.",
+      "favorite": false,
+      "folderId": "f1",
+      "login": {
+        "username": "distinct@example.com",
+        "password": "Zx9!Mango-Quartz-77-Bridge-Lantern-Field",
+        "totp": null,
+        "uris": [{ "uri": "https://distinct.example.com" }]
+      }
+    },
+    {
+      "type": 3,
+      "name": "QA Visa card",
+      "notes": "Expected: listed under weak passwords. A card number is audited for weakness by design (PasswordAuditTests) but never for age.",
+      "favorite": false,
+      "folderId": "f1",
+      "card": {
+        "cardholderName": "QA Tester",
+        "brand": "Visa",
+        "number": "4111111111111111",
+        "expMonth": "1",
+        "expYear": "2031",
+        "code": "123"
+      }
+    },
+    {
+      "type": 2,
+      "name": "QA Note",
+      "notes": "A note body is never audited. If this text appears in the dashboard, F2/F16 is broken: 123456.",
+      "favorite": false,
+      "secureNote": { "type": 0 }
+    },
+    {
+      "type": 4,
+      "name": "QA Identity",
+      "notes": "Expected: never audited, it holds no password.",
+      "favorite": false,
+      "identity": {
+        "firstName": "QA",
+        "lastName": "Tester",
+        "email": "qa@example.com",
+        "phone": "555-0100",
+        "address1": "1 Test Street",
+        "city": "Testville",
+        "postalCode": "00000",
+        "country": "ES"
+      }
+    }
+  ]
+}

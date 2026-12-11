@@ -133,6 +133,11 @@ Cover **all six types**: Login, Secure note, Card, Identity, API key, Wi-Fi.
 
 ## 8. F — Settings, import/export, language *(now)*
 
+Test data for the dashboard cases: import `docs/qa/fixtures/arcon-qa-audit-mixed.json`,
+`arcon-qa-audit-clean.json` and `arcon-qa-notes-only.json` (see the README next to them for the exact numbers each one
+must produce). No import carries a creation date, so for the "older than a year" half of F13 move the Windows clock 13
+months forward; the README explains it. The three files are asserted by `tests/Arcon.Core.Tests/QaFixtureTests.cs`.
+
 | ID | Sev | Steps | Expected |
 |---|---|---|---|
 | F1 | P0 | Change master password (correct current password) | Succeeds; old password no longer unlocks; all items intact; Secret Key requirement preserved as chosen |
