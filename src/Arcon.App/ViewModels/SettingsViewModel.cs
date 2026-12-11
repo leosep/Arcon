@@ -382,6 +382,8 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
         }
         catch (AuthenticationFailedException)
         {
+            // ADR 0013: a rejected password is cleared, so a wrong attempt does not linger in a bound field.
+            CurrentPassword = string.Empty;
             ErrorMessage = Loc[LocalizationKeys.Settings_ErrorWrongCurrent];
         }
         catch (ArconException ex)
@@ -493,6 +495,12 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
         {
             ErrorMessage = ex.Message;
         }
+        catch (ArconException ex)
+        {
+            // A vault-write failure while saving the imported items (disk full, corrupt container) must be shown, not
+            // thrown out of the command: nothing was silently half-imported, the vault file is the previous one.
+            ErrorMessage = ErrorText.Describe(ex);
+        }
         catch (IOException ex)
         {
             ErrorMessage = Loc.Format(LocalizationKeys.Settings_ErrorImportRead, ex.Message);
@@ -578,6 +586,7 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
         }
         catch (AuthenticationFailedException)
         {
+            QuickUnlockPassword = string.Empty;
             ErrorMessage = Loc[LocalizationKeys.Settings_ErrorWrongCurrent];
         }
         catch (FormatException)

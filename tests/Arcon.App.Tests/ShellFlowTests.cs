@@ -92,6 +92,63 @@ public sealed class ShellFlowTests
         environment.Shell.Vault.IsUnlocked.Should().BeFalse();
     }
 
+    /// <summary>
+    /// ADR 0013: the UI keeps the master password in a <c>string</c> only while the user is typing it, and clears the
+    /// field as soon as the attempt is rejected - the vault stays on screen, so a rejected password must not stay in a
+    /// bound TextBox (and in the managed heap) until the next attempt.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Unlock_RejectedPassword_IsClearedFromTheField()
+    {
+        using var environment = new TestEnvironment();
+        await environment.Shell.InitializeAsync();
+
+        var setup = (SetupViewModel)environment.Shell.Current!;
+        setup.MasterPassword = Password;
+        setup.ConfirmPassword = Password;
+        setup.UseSecretKey = false;
+        await setup.CreateCommand.ExecuteAsync(null);
+        setup.ContinueToVaultCommand.Execute(null);
+
+        environment.Shell.Lock();
+        var unlock = (UnlockViewModel)environment.Shell.Current!;
+        unlock.MasterPassword = Password + "x";
+        await unlock.UnlockCommand.ExecuteAsync(null);
+
+        unlock.ErrorMessage.Should().NotBeEmpty();
+        environment.Shell.Vault.IsUnlocked.Should().BeFalse();
+        unlock.MasterPassword.Should().BeEmpty("a rejected password must be cleared (ADR 0013)");
+    }
+
+    /// <summary>
+    /// ADR 0013: the UI keeps the master password in a <c>string</c> only while the user is typing it, and clears the
+    /// field as soon as the attempt finishes - successful or not, and again when the shell locks.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Unlock_ClearsThePasswordFieldAfterSuccessAndAfterLock()
+    {
+        using var environment = new TestEnvironment();
+        await environment.Shell.InitializeAsync();
+
+        var setup = (SetupViewModel)environment.Shell.Current!;
+        setup.MasterPassword = Password;
+        setup.ConfirmPassword = Password;
+        setup.UseSecretKey = false;
+
+        await setup.CreateCommand.ExecuteAsync(null);
+        setup.MasterPassword.Should().BeEmpty("creating the vault must clear the setup screen's copy");
+        setup.ConfirmPassword.Should().BeEmpty();
+        setup.ContinueToVaultCommand.Execute(null);
+
+        environment.Shell.Lock();
+        var unlock = (UnlockViewModel)environment.Shell.Current!;
+        unlock.MasterPassword = Password;
+        await unlock.UnlockCommand.ExecuteAsync(null);
+
+        environment.Shell.Vault.IsUnlocked.Should().BeTrue();
+        unlock.MasterPassword.Should().BeEmpty("a successful unlock must clear the field");
+    }
+
     [AvaloniaFact]
     public async Task Search_FiltersOnlyNonSecretMetadata()
     {

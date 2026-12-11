@@ -156,6 +156,9 @@ public sealed partial class UnlockViewModel : LocalizedObservableObject, IDispos
         }
         catch (AuthenticationFailedException)
         {
+            // ADR 0013: a rejected password must not stay in the view model (and in the bound TextBox) while the app
+            // sits on the unlock screen. The Secret Key stays so the user only retypes the part that was wrong.
+            MasterPassword = string.Empty;
             await RegisterFailureAsync(Loc[LocalizationKeys.Unlock_ErrorWrongCredentials]).ConfigureAwait(true);
         }
         catch (ArconException ex)
