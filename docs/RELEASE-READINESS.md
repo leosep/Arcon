@@ -46,6 +46,9 @@ powershell -ExecutionPolicy Bypass -File scripts\qa-smoke.ps1 -Installer
 
 1. **The manual pass has never been run.** `docs/08-MANUAL-QA.md` requires every P0 and P1 to PASS on the artefacts in
    `artifacts/`; `docs/qa/` has no completed pass. This is the single largest gap and it needs a human, not a script.
+   The tooling for it exists: `scripts\qa-checklist.ps1` walks the 83 P0/P1 cases of §3–§12 in order, opens a throwaway
+   `ARCON_HOME`, records PASS/FAIL/NOT-RUN per case and computes the release decision into
+   `docs/qa/<date>-<version>-manual.md`. It only writes down what the tester answers; it never marks a case PASS.
 2. **Windows Hello has never been shown.** The dev machine has no enrolled biometric/PIN, so cases C10–C15 are unrun and
    the whole `WindowsHelloBiometricAuth` path is `// UNVERIFIED-ON-DEVICE`.
 3. **DPAPI device key + quick unlock** has only been exercised with an in-memory fake keystore (`DpapiKeystore` round-trip
@@ -68,3 +71,13 @@ powershell -ExecutionPolicy Bypass -File scripts\qa-smoke.ps1 -Installer
 A release is ready when: §1 is green on the tagged commit, `docs/qa/<date>-<version>.md` records PASS for every P0 and P1
 case on that build with a named tester and machine, §3 items 2–3 are closed on real hardware (or explicitly accepted as
 release-note limitations by the product owner), and the artefact SHA-256 values are published next to the download.
+
+To produce that record:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\qa-checklist.ps1 -Launch
+```
+
+It prints each case from `docs/08-MANUAL-QA.md`, takes `p`/`f`/`s`/`q`, and writes
+`docs/qa/<date>-<version>-manual.md` with the build SHA-256, the tester, the machine and the computed decision. Exit code
+is 0 only when every included P0 and P1 is PASS.

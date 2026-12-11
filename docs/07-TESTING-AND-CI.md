@@ -20,7 +20,9 @@ machine (ADR 0007). The gates below are therefore run by hand before a build is 
 - **Manual QA**: the playbook in [docs/08-MANUAL-QA.md](08-MANUAL-QA.md) is the human gate for anything automatic tests
   cannot see (installer, clipboard, focus order, screen readers, DPI, real provider accounts). `scripts/qa-smoke.ps1`
   automates its mechanical half: build, tests, vulnerable packages, isolated-profile launch, on-disk leak scan, "no
-  outbound network" and the optional installer install/launch/uninstall cycle.
+  outbound network" and the optional installer install/launch/uninstall cycle. `scripts/qa-checklist.ps1` drives the
+  human half: it prints one playbook case at a time, journals every answer, resumes with `-Resume`, and writes the
+  record with the build SHA-256 and the computed release decision.
 
 ## Local release checklist
 The live status of every gate below (with the last result and the evidence) is tracked in
@@ -32,7 +34,9 @@ The live status of every gate below (with the last result and the evidence) is t
 4. `powershell -ExecutionPolicy Bypass -File scripts\qa-smoke.ps1 -Installer` — every automated check PASS; the script
    builds the artifacts and runs the silent install → start → uninstall cycle in an isolated `ARCON_HOME` profile.
 5. The manual pass in `docs/08-MANUAL-QA.md`, recorded in `docs/qa/<date>-<version>.md`. Every P0 and P1 case must PASS;
-   a FAIL is a release blocker until it is fixed or explicitly accepted in writing.
+   a FAIL is a release blocker until it is fixed or explicitly accepted in writing. Drive it with
+   `powershell -ExecutionPolicy Bypass -File scripts\qa-checklist.ps1 -Launch` (`-Resume` to continue another day); it
+   writes `docs/qa/<date>-<version>-manual.md` and exits 2 while any included P0/P1 is not PASS.
 6. Upload the two artefacts to a GitHub release and update the version in `README.md`.
 
 Android (roadmap 3.x) is buildable on this machine: `dotnet workload install android` (into the user-local .NET 10 SDK), JDK 17

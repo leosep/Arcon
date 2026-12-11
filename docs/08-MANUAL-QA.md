@@ -10,7 +10,9 @@ Rules:
 2. Use a **throwaway profile** (see §2). Never type a real password into a QA build.
 3. Every case has an ID and a severity. **P0 = release blocker** (security or data loss), **P1 = core flow**, **P2 = polish**.
    A release ships only when every P0 and P1 is PASS; a FAIL anywhere must be written down with a link to an issue.
-4. Record results in `docs/qa/<date>-<version>.md` (template in §9). Screenshots go in `docs/screenshots/qa-<version>/`.
+4. Record results in `docs/qa/<date>-<version>.md` (template in §9); the pass driven by `scripts/qa-checklist.ps1`
+   writes `docs/qa/<date>-<version>-manual.md`, which is that record. Screenshots go in
+   `docs/screenshots/qa-<version>/`.
 5. Anything you cannot exercise on this machine (Android, macOS, iOS) is recorded as `NOT-RUN` with the reason, never as PASS.
 
 Sections marked *(now)* apply to what is implemented today; *(when X lands)* applies to phases still on
@@ -269,3 +271,22 @@ replacement: everything that needs eyes, ears or a real site stays manual.
 powershell -ExecutionPolicy Bypass -File scripts\qa-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts\qa-smoke.ps1 -Installer   # also install/uninstall smoke
 ```
+
+`scripts/qa-checklist.ps1` drives the manual pass itself. It parses the case tables of this document (single source of
+truth), starts a throwaway `ARCON_HOME`, prints one case at a time and records exactly what the tester answers. It
+cannot pass a case on its own.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\qa-checklist.ps1 -Launch                 # all desktop sections, app started
+powershell -ExecutionPolicy Bypass -File scripts\qa-checklist.ps1 -Sections A,B,C,G,H    # a subset
+powershell -ExecutionPolicy Bypass -File scripts\qa-checklist.ps1 -IncludeP2             # also the polish cases
+powershell -ExecutionPolicy Bypass -File scripts\qa-checklist.ps1 -NonInteractive        # pre-create the record as NOT-RUN
+```
+
+Per case: `p` = PASS, `f` = FAIL (asks for a one-line reason, ideally an issue link), `s` = skip = NOT-RUN (asks why),
+`q` = stop the pass (the rest is recorded NOT-RUN). The record goes to `docs/qa/<date>-<version>-manual.md` with the
+build SHA-256 and the computed decision; the script exits 2 while any included P0/P1 is not PASS. Sections K–M are
+refused on purpose: they need a device, a browser or a cloud account and are recorded by hand.
+
+The automated `qa-smoke.ps1` record and the manual record are separate files on purpose: a PASS on a mechanism is not a
+PASS on a human judgement, and the two must never be conflated in `docs/qa/`.
