@@ -12,6 +12,10 @@ one codebase). Cloud sync is optional and always end-to-end encrypted: providers
 > [docs/RELEASE-READINESS.md](docs/RELEASE-READINESS.md). See [docs/06-ROADMAP.md](docs/06-ROADMAP.md) and
 > [docs/KNOWN-UNVERIFIED.md](docs/KNOWN-UNVERIFIED.md).
 
+> **Known defect in 0.9.0 and 0.9.1, fixed in the source but not released yet:** do not change the master password in
+> those builds. It replaces the Secret Key without showing the new one, and the vault cannot be opened again. Recovery
+> from a backup: [ADR 0014](docs/adr/0014-failed-writes-and-secret-key-on-password-change.md).
+
 ## Download
 
 Every build is produced locally on a Windows machine (there is no CI) and attached to a GitHub release:
@@ -95,7 +99,7 @@ recovery escrow — if the master password and the Secret Key are both lost, the
 | `src/Arcon.App` | Avalonia shared UI: views, view models, services, theme |
 | `src/Arcon.Sync` | Sync engine, merge-by-HLC, OAuth PKCE, the provider contract and the OneDrive provider (fake-Graph tests only) |
 | `src/Arcon.Desktop` | Windows/macOS/Linux head (DPAPI metadata protection, DPAPI quick-unlock key, Windows Hello prompt) |
-| `tests/` | Core (161), Storage (14), Sync (128) and headless App (53) tests |
+| `tests/` | Core (184), Storage (22), Sync (132) and headless App (62) tests |
 | `tools/Arcon.Screenshots` | Renders the README screenshots from the real views (headless Avalonia + Skia, not in the solution) |
 | `installer/arcon.iss` | Inno Setup script for the per-user Windows installer |
 | `scripts/build-installer.ps1` | Local build of the portable zip and the installer (no CI/CD) |

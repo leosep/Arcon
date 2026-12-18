@@ -44,6 +44,9 @@ powershell -ExecutionPolicy Bypass -File scripts\qa-smoke.ps1 -Installer
 
 ## 3. Blockers for 1.0 (desktop, local-only)
 
+0. **The published 0.9.0 and 0.9.1 builds can lock users out.** Changing the master password replaces the Secret Key
+   without showing it ([ADR 0014](adr/0014-failed-writes-and-secret-key-on-password-change.md)). Fixed in the source on
+   2026-12-18; a new build must replace those downloads, and their release notes need a warning.
 1. **The manual pass has never been run.** `docs/08-MANUAL-QA.md` requires every P0 and P1 to PASS on the artefacts in
    `artifacts/`; `docs/qa/` has no completed pass. This is the single largest gap and it needs a human, not a script.
    The tooling for it exists: `scripts\qa-checklist.ps1` walks the 83 P0/P1 cases of §3–§12 in order, opens a throwaway

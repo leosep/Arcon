@@ -14,7 +14,7 @@ the import screen asks.
 | `arcon-qa-notes-only.json` | 3 (2 notes, 1 identity) | "Nothing to audit", **not** "clean" (F16). **Audited:** 0 |
 
 The mixed fixture also carries one folder (`QA`), one favorite, a TOTP secret (`JBSWY3DPEHPK3PXP`) and a hidden custom
-field on `QA Shared A`, so **F7** (Bitwarden import fidelity) is covered by the same file.
+field on `QA Shared A` (it must arrive with its real value, still marked hidden), so **F7** (Bitwarden import fidelity) is covered by the same file.
 
 ## The "old password" case (F13)
 

@@ -30,7 +30,8 @@ Subkeys from VK via HKDF:
 ```
 - If the user disables the Secret Key (allowed, with warning), `sk_key` = 32 zero bytes is NOT used; instead KEK derivation
   uses only pw_key with a different info label `"arc/kek/v1-nosk"`. Header records `secret_key_enabled`.
-- Changing master password: derive new KEK, re-wrap VK. No item re-encryption.
+- Changing master password: derive new KEK, re-wrap VK. No item re-encryption. The Secret Key stays the same (or is
+  removed on request); a new one is only made by an explicit rotation, which must show it to the user (ADR 0014).
 - Rotating Secret Key or Vault Key: re-wrap / re-encrypt as appropriate, bump `epoch`, resync fully.
 
 ## 3. Vault container layout (binary, little-endian)
