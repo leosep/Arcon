@@ -157,9 +157,18 @@ public sealed partial class GeneratorViewModel : LocalizedObservableObject, IDis
     private async Task CopyAsync()
     {
         if (string.IsNullOrEmpty(Result)) return;
-        await _shell.Clipboard
-            .CopySensitiveAsync(Result, TimeSpan.FromSeconds(_shell.Settings.Current.ClipboardClearSeconds))
-            .ConfigureAwait(true);
+        try
+        {
+            await _shell.Clipboard
+                .CopySensitiveAsync(Result, TimeSpan.FromSeconds(_shell.Settings.Current.ClipboardClearSeconds))
+                .ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.ExternalException or TimeoutException)
+        {
+            _shell.SetStatus(Loc[LocalizationKeys.Vault_ErrorClipboard]);
+            return;
+        }
+
         _shell.SetStatus(Loc[LocalizationKeys.Generator_StatusCopied]);
     }
 

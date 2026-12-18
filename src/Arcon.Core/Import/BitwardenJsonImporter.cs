@@ -205,6 +205,7 @@ public static class BitwardenJsonImporter
         identity.PostalCode = Truncate(GetString(value, "postalCode"));
         identity.Country = Truncate(GetString(value, "country"));
         identity.PassportNumber = Truncate(GetString(value, "passportNumber"));
+        identity.NationalId = Truncate(GetString(value, "ssn"));
         return identity;
     }
 
@@ -223,20 +224,20 @@ public static class BitwardenJsonImporter
             payload.CustomFields.Add(new CustomField
             {
                 Label = label,
-                Value = type == 1 ? "••••••••" : value, // type 1 = hidden in Bitwarden
-                Hidden = type == 1,
-                Multiline = type == 2,
+                Value = value,
+                Hidden = type == 1, // Bitwarden: 0 text, 1 hidden, 2 boolean, 3 linked
             });
         }
     }
 
     private static string GetString(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object &&
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString() ?? string.Empty
             : string.Empty;
 
     private static int GetInt(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var value) && value.TryGetInt32(out var number) ? number : 0;
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : 0;
 
     private static string? NullIfEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
 

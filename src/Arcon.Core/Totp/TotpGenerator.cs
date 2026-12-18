@@ -43,10 +43,10 @@ public sealed record TotpConfig(string SecretBase32, int Digits = 6, int PeriodS
             throw new FormatException("The otpauth link has no secret.");
         }
 
-        var digits = query.TryGetValue("digits", out var digitsText) && int.TryParse(digitsText, CultureInfo.InvariantCulture, out var d) ? d : 6;
+        var digits = ReadNumber(query, "digits", 6);
         if (digits is not (6 or 8)) throw new FormatException("TOTP digits must be 6 or 8.");
 
-        var period = query.TryGetValue("period", out var periodText) && int.TryParse(periodText, CultureInfo.InvariantCulture, out var p) ? p : 30;
+        var period = ReadNumber(query, "period", 30);
         if (period is < 1 or > 300) throw new FormatException("TOTP period is out of range.");
 
         var algorithm = query.TryGetValue("algorithm", out var algorithmText)
@@ -67,14 +67,30 @@ public sealed record TotpConfig(string SecretBase32, int Digits = 6, int PeriodS
         return new TotpConfig(NormalizeSecret(secret), digits, period, algorithm, issuer, account);
     }
 
+    /// <summary>An absent value has a default; a present but unreadable one is an error, not the default.</summary>
+    private static int ReadNumber(Dictionary<string, string> query, string name, int fallback)
+    {
+        if (!query.TryGetValue(name, out var text)) return fallback;
+        return int.TryParse(text, CultureInfo.InvariantCulture, out var number)
+            ? number
+            : throw new FormatException($"The otpauth link has an unreadable {name} value.");
+    }
+
     private static string NormalizeSecret(string secret)
     {
         var builder = new StringBuilder(secret.Length);
         foreach (var c in secret)
         {
-            if (c is ' ' or '-') continue;
+            if (c is '-' or '=' || char.IsWhiteSpace(c)) continue;
             var upper = char.ToUpperInvariant(c);
-            if (upper is >= 'A' and <= 'Z' or >= '2' and <= '7') builder.Append(upper);
+            if (upper is >= 'A' and <= 'Z' or >= '2' and <= '7')
+            {
+                builder.Append(upper);
+                continue;
+            }
+
+            // Dropping the character would silently turn a typo (0/O, 1/I, 8/B) into codes that never work.
+            throw new FormatException("The TOTP secret contains a character that is not Base32.");
         }
 
         if (builder.Length == 0) throw new FormatException("The TOTP secret is empty.");

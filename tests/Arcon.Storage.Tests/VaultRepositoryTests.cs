@@ -4,6 +4,7 @@ using Arcon.Core.Abstractions;
 using Arcon.Core.Crypto;
 using Arcon.Core.Models;
 using Arcon.Core.Session;
+using Arcon.Core.Vault;
 using Arcon.Storage;
 using FluentAssertions;
 using Xunit;
@@ -220,7 +221,7 @@ public sealed class VaultRepositoryTests : IDisposable
                 ReadOnlyMemory<byte>.Empty,
                 newPassword.AsMemory(),
                 Kdf,
-                useSecretKey: false);
+                SecretKeyChange.Keep);
         }
 
         using var reopened = await repository.UnlockAsync(newPassword.AsMemory(), ReadOnlyMemory<byte>.Empty);

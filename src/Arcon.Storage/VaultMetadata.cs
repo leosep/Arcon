@@ -64,7 +64,16 @@ internal static class MetadataCodec
                 throw new Arcon.Core.VaultCorruptException("The local vault metadata was protected by the OS but cannot be read here.");
             }
 
-            payload = protector.Unprotect(data[Magic.Length..]);
+            try
+            {
+                payload = protector.Unprotect(data[Magic.Length..]);
+            }
+            catch (CryptographicException ex)
+            {
+                // Typically the data folder was copied from another PC or Windows account.
+                throw new Arcon.Core.LocalMetadataUnreadableException(
+                    "The local vault record (vault.meta) was protected for another user or device.", ex);
+            }
         }
 
         try

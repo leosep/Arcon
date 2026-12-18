@@ -320,6 +320,8 @@ public partial class ItemDraftViewModel : LocalizedObservableObject
         payload.Favorite = Favorite;
         payload.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes;
 
+        // Edit the stored object instead of replacing it: it also has fields the editor does not show (passport number,
+        // national id, card PIN, hidden network), and a new object would erase them.
         switch (Type)
         {
             case ItemType.Login:
@@ -335,28 +337,24 @@ public partial class ItemDraftViewModel : LocalizedObservableObject
                 payload.SecureNote = new SecureNoteFields { Body = NoteBody };
                 break;
             case ItemType.Card:
-                payload.Card = new CardFields
-                {
-                    CardholderName = CardholderName.Trim(),
-                    Number = CardNumber.Replace(" ", string.Empty, StringComparison.Ordinal),
-                    ExpiryMonth = CardExpiryMonth.Trim(),
-                    ExpiryYear = CardExpiryYear.Trim(),
-                    Cvv = CardCvv,
-                    Brand = CardBrand.Trim(),
-                };
+                var card = payload.Card ??= new CardFields();
+                card.CardholderName = CardholderName.Trim();
+                card.Number = CardNumber.Replace(" ", string.Empty, StringComparison.Ordinal);
+                card.ExpiryMonth = CardExpiryMonth.Trim();
+                card.ExpiryYear = CardExpiryYear.Trim();
+                card.Cvv = CardCvv;
+                card.Brand = CardBrand.Trim();
                 break;
             case ItemType.Identity:
-                payload.Identity = new IdentityFields
-                {
-                    FirstName = IdentityFirstName.Trim(),
-                    LastName = IdentityLastName.Trim(),
-                    Email = IdentityEmail.Trim(),
-                    Phone = IdentityPhone.Trim(),
-                    Address = IdentityAddress.Trim(),
-                    City = IdentityCity.Trim(),
-                    PostalCode = IdentityPostalCode.Trim(),
-                    Country = IdentityCountry.Trim(),
-                };
+                var identity = payload.Identity ??= new IdentityFields();
+                identity.FirstName = IdentityFirstName.Trim();
+                identity.LastName = IdentityLastName.Trim();
+                identity.Email = IdentityEmail.Trim();
+                identity.Phone = IdentityPhone.Trim();
+                identity.Address = IdentityAddress.Trim();
+                identity.City = IdentityCity.Trim();
+                identity.PostalCode = IdentityPostalCode.Trim();
+                identity.Country = IdentityCountry.Trim();
                 break;
             case ItemType.ApiKey:
                 payload.ApiKey = new ApiKeyFields
@@ -368,12 +366,10 @@ public partial class ItemDraftViewModel : LocalizedObservableObject
                 };
                 break;
             case ItemType.Wifi:
-                payload.Wifi = new WifiFields
-                {
-                    Ssid = WifiSsid.Trim(),
-                    Password = WifiPassword,
-                    Security = string.IsNullOrWhiteSpace(WifiSecurity) ? "WPA2" : WifiSecurity.Trim(),
-                };
+                var wifi = payload.Wifi ??= new WifiFields();
+                wifi.Ssid = WifiSsid.Trim();
+                wifi.Password = WifiPassword;
+                wifi.Security = string.IsNullOrWhiteSpace(WifiSecurity) ? "WPA2" : WifiSecurity.Trim();
                 break;
             default:
                 throw new InvalidOperationException("Unknown item type.");

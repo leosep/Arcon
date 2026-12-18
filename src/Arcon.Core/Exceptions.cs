@@ -21,6 +21,22 @@ public sealed class VaultCorruptException : ArconException
     public VaultCorruptException(string message, Exception inner) : base(message, inner) { }
 }
 
+/// <summary>
+/// The OS refuses to decrypt this device's local record (<c>vault.meta</c>): it belongs to another user or machine, or was
+/// modified. The vault itself may be fine, so this is not reported as vault corruption.
+/// </summary>
+public sealed class LocalMetadataUnreadableException : ArconException
+{
+    public LocalMetadataUnreadableException(string message) : base(message) { }
+    public LocalMetadataUnreadableException(string message, Exception inner) : base(message, inner) { }
+}
+
+/// <summary>The vault was locked while an operation was still using it. Nothing was written by that operation.</summary>
+public sealed class VaultLockedException : ArconException
+{
+    public VaultLockedException(string message) : base(message) { }
+}
+
 /// <summary>An older (replayed) or non-monotonic vault revision was presented.</summary>
 public sealed class RollbackDetectedException : ArconException
 {

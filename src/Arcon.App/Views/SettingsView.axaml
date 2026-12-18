@@ -205,7 +205,8 @@
             </StackPanel>
           </Grid>
 
-          <CheckBox Content="{loc:Tr Settings_KeepSecretKey}" IsChecked="{Binding KeepSecretKey}" />
+          <CheckBox Content="{loc:Tr Settings_KeepSecretKey}" IsChecked="{Binding KeepSecretKey}"
+                    IsVisible="{Binding RequiresSecretKey}" />
 
           <Button Content="{loc:Tr Settings_ChangeMaster}" Classes="primary" HorizontalAlignment="Left"
                   Command="{Binding ChangeMasterPasswordCommand}" IsEnabled="{Binding IsBusy, Converter={x:Static converters:BoolConverters.Not}}" />

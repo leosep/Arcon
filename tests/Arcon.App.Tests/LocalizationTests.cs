@@ -389,6 +389,10 @@ public sealed class LocalizationTests : IDisposable
 
         public void SetStatus(string message) => Status = message;
 
+        public Task ApplyAsync(
+            Action<Arcon.Core.Session.UnlockedVault> change,
+            CancellationToken cancellationToken = default) => Vault.ApplyAsync(change, cancellationToken);
+
         public Task SaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
         public void Dispose()

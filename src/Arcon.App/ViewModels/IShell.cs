@@ -34,5 +34,8 @@ public interface IShell
     /// <summary>Short, non-secret status line at the bottom of the window.</summary>
     void SetStatus(string message);
 
+    /// <summary>Applies a change to the open vault and saves it; a failed save undoes the change.</summary>
+    Task ApplyAsync(Action<Arcon.Core.Session.UnlockedVault> change, CancellationToken cancellationToken = default);
+
     Task SaveAsync(CancellationToken cancellationToken = default);
 }

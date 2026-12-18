@@ -21,6 +21,25 @@ public sealed class SystemBootSession : IBootSession
 
     public string? CurrentBootId => BootId(TimeSpan.FromMilliseconds(Environment.TickCount64));
 
+    /// <summary>
+    /// How far two readings of the same boot may drift apart. The id is "wall clock minus uptime", so second rounding and
+    /// every NTP correction move it a little; comparing it exactly made quick unlock reset itself at random.
+    /// </summary>
+    internal const long ToleranceSeconds = 30;
+
+    /// <summary>True when both ids describe the same boot. Ids that are not timestamps must match exactly.</summary>
+    public static bool IsSameBoot(string first, string second)
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        const System.Globalization.NumberStyles Style = System.Globalization.NumberStyles.None;
+        if (long.TryParse(first, Style, culture, out var a) && long.TryParse(second, Style, culture, out var b))
+        {
+            return Math.Abs(a - b) <= ToleranceSeconds;
+        }
+
+        return string.Equals(first, second, StringComparison.Ordinal);
+    }
+
     /// <summary>Unix seconds at which the current boot started, as an invariant string.</summary>
     internal static string BootId(TimeSpan sinceBoot)
     {

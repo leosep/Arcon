@@ -36,7 +36,7 @@ public sealed class LocalFileStore : ISecureFileStore
                 stream.Flush(flushToDisk: true);
             }
 
-            File.Move(temporaryPath, fullPath, overwrite: true);
+            await RetryAsync(() => File.Move(temporaryPath, fullPath, overwrite: true), cancellationToken).ConfigureAwait(false);
         }
         catch
         {
@@ -45,11 +45,8 @@ public sealed class LocalFileStore : ISecureFileStore
         }
     }
 
-    public Task MoveAsync(string sourcePath, string destinationPath, bool overwrite, CancellationToken cancellationToken = default)
-    {
-        File.Move(sourcePath, destinationPath, overwrite);
-        return Task.CompletedTask;
-    }
+    public Task MoveAsync(string sourcePath, string destinationPath, bool overwrite, CancellationToken cancellationToken = default) =>
+        RetryAsync(() => File.Move(sourcePath, destinationPath, overwrite), cancellationToken);
 
     public Task CopyAsync(string sourcePath, string destinationPath, bool overwrite, CancellationToken cancellationToken = default)
     {
@@ -97,6 +94,29 @@ public sealed class LocalFileStore : ISecureFileStore
         finally
         {
             TryDelete(path);
+        }
+    }
+
+    /// <summary>
+    /// Antivirus, indexers and backup tools briefly open files that were just written, which makes a rename fail on Windows.
+    /// A short wait solves that; a lasting error is still thrown.
+    /// </summary>
+    private static async Task RetryAsync(Action operation, CancellationToken cancellationToken)
+    {
+        const int Attempts = 5;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                operation();
+                return;
+            }
+            catch (Exception ex) when (attempt < Attempts &&
+                                       ex is IOException or UnauthorizedAccessException &&
+                                       ex is not (FileNotFoundException or DirectoryNotFoundException))
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(30 * attempt), cancellationToken).ConfigureAwait(false);
+            }
         }
     }
 

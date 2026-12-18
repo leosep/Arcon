@@ -456,11 +456,14 @@ internal sealed class OneDriveProvider : ISyncProvider, IDisposable
             }
             catch (JsonException ex)
             {
+                // Drop it, or "sign in again" would hit the same unreadable blob forever.
+                await ForgetSignInAsync(cancellationToken).ConfigureAwait(false);
                 throw new SyncAuthenticationException("The saved OneDrive sign-in is unreadable. Sign in again.", ex);
             }
 
             if (string.IsNullOrEmpty(stored?.RefreshToken))
             {
+                await ForgetSignInAsync(cancellationToken).ConfigureAwait(false);
                 throw new SyncAuthenticationException("The saved OneDrive sign-in is empty. Sign in again.");
             }
 
@@ -728,7 +731,7 @@ internal sealed class OneDriveProvider : ISyncProvider, IDisposable
         {
             return await ReadItemAsync(response, cancellationToken).ConfigureAwait(false);
         }
-        catch (SyncProviderException)
+        catch (Exception ex) when (ex is SyncProviderException or SyncNetworkException)
         {
             return null;
         }
@@ -764,7 +767,16 @@ internal sealed class OneDriveProvider : ISyncProvider, IDisposable
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         while (true)
         {
-            var read = await stream.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
+            int read;
+            try
+            {
+                read = await stream.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is IOException or HttpRequestException)
+            {
+                throw new SyncNetworkException("The OneDrive response was interrupted.", ex);
+            }
+
             if (read == 0) break;
             if (body.Length + read > MaxMetadataResponseBytes)
             {

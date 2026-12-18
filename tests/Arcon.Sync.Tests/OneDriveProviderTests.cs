@@ -65,6 +65,19 @@ public sealed class OneDriveProviderTests : IDisposable
         await _tokens.SaveAsync(OneDriveOptions.ProviderId, VaultId, payload);
     }
 
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("{}")]
+    public async Task AnUnreadableSavedSignIn_IsForgotten_SoSigningInAgainCanWork(string payload)
+    {
+        await _tokens.SaveAsync(OneDriveOptions.ProviderId, VaultId, Bytes(payload));
+        using var provider = CreateProvider();
+
+        await ThrowsAsync<SyncAuthenticationException>(() => provider.GetInfoAsync(RemotePath));
+
+        (await StoredPayloadAsync()).Should().BeNull();
+    }
+
     private async Task<string?> StoredPayloadAsync()
     {
         var bytes = await _tokens.LoadAsync(OneDriveOptions.ProviderId, VaultId);

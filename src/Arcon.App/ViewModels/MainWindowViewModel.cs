@@ -3,6 +3,7 @@ using Arcon.App.Services;
 using Arcon.Core;
 using Arcon.Core.Abstractions;
 using Arcon.Core.Crypto;
+using Arcon.Core.Session;
 using Arcon.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -96,7 +97,7 @@ public sealed partial class MainWindowViewModel : LocalizedObservableObject, ISh
             SetStatus(ErrorText.Describe(ex));
             Navigate(new UnlockViewModel(this, new VaultProbe(true, null)));
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             SetStatus(Loc.Format(LocalizationKeys.Main_StatusReadFolderError, ex.Message));
             Navigate(new UnlockViewModel(this, new VaultProbe(true, null)));
@@ -111,6 +112,14 @@ public sealed partial class MainWindowViewModel : LocalizedObservableObject, ISh
 
     public void Lock(string? notice = null)
     {
+        // Already locked (or no vault yet): there is nothing to drop, and rebuilding the screen without a header would
+        // tell the user that they have no vault.
+        if (!_vault.IsUnlocked) return;
+
+        // The new Secret Key is on screen and exists nowhere else. The vault is still empty, so leaving it open protects
+        // the user more than locking them out of it forever.
+        if (Current is SetupViewModel) return;
+
         var header = _vault.Current?.Header;
         _vault.Lock();
         Navigate(new UnlockViewModel(this, new VaultProbe(header is not null, header), notice));
@@ -120,6 +129,12 @@ public sealed partial class MainWindowViewModel : LocalizedObservableObject, ISh
     public void NoteActivity() => _lastActivity = DateTimeOffset.UtcNow;
 
     public void SetStatus(string message) => StatusMessage = message;
+
+    public async Task ApplyAsync(Action<UnlockedVault> change, CancellationToken cancellationToken = default)
+    {
+        await _vault.ApplyAsync(change, cancellationToken).ConfigureAwait(true);
+        NoteActivity();
+    }
 
     public async Task SaveAsync(CancellationToken cancellationToken = default)
     {
@@ -152,6 +167,9 @@ public sealed partial class MainWindowViewModel : LocalizedObservableObject, ISh
         _disposed = true;
         StopListeningForCultureChanges();
         _autoLockTimer.Stop();
+
+        // The clear timer dies with the process; a copied password must not outlive the app. Best effort on shutdown.
+        _ = _clipboard.ClearAsync();
         _vault.Dispose();
         (Current as IDisposable)?.Dispose();
     }

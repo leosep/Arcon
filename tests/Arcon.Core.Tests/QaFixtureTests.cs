@@ -78,8 +78,8 @@ public sealed class QaFixtureTests
         sharedA.Login!.TotpSecret.Should().Be("JBSWY3DPEHPK3PXP");
         sharedA.Login.Urls.Should().ContainSingle().Which.Should().Be("https://a.example.com");
         sharedA.CustomFields.Should().ContainSingle();
-        sharedA.CustomFields[0].Hidden.Should().BeTrue("a hidden Bitwarden field must not be imported in the clear");
-        sharedA.CustomFields[0].Value.Should().Be("••••••••");
+        sharedA.CustomFields[0].Hidden.Should().BeTrue("a hidden Bitwarden field stays marked as hidden");
+        sharedA.CustomFields[0].Value.Should().NotBeEmpty().And.NotContain("•", "the real value must survive: the user is told to delete the export");
 
         var note = document.Active.Single(i => i.Payload.Title == "QA Note").Payload;
         note.Notes.Should().Contain("123456", "the note is the control: its body must never reach the audit");

@@ -11,6 +11,7 @@ public static class LocalizationKeys
     // Shared
     public const string Common_Lock = "Common_Lock";
     public const string Common_LockNow = "Common_LockNow";
+    public const string Common_ErrorFileWrite = "Common_ErrorFileWrite";
     public const string Common_Copy = "Common_Copy";
     public const string Common_Show = "Common_Show";
     public const string Common_Save = "Common_Save";
@@ -52,6 +53,7 @@ public static class LocalizationKeys
     public const string Unlock_VaultHint = "Unlock_VaultHint";
     public const string Unlock_ErrorEmptyPassword = "Unlock_ErrorEmptyPassword";
     public const string Unlock_ErrorNeedSecretKey = "Unlock_ErrorNeedSecretKey";
+    public const string Unlock_ErrorSecretKeyFormat = "Unlock_ErrorSecretKeyFormat";
     public const string Unlock_ErrorWrongCredentials = "Unlock_ErrorWrongCredentials";
     public const string Unlock_ErrorWrongWithDelay = "Unlock_ErrorWrongWithDelay";
     public const string Unlock_ErrorVaultRead = "Unlock_ErrorVaultRead";
@@ -90,6 +92,7 @@ public static class LocalizationKeys
     public const string Error_AuthenticationFailed = "Error_AuthenticationFailed";
     public const string Error_VaultCorrupt = "Error_VaultCorrupt";
     public const string Error_RollbackDetected = "Error_RollbackDetected";
+    public const string Error_LocalMetadataUnreadable = "Error_LocalMetadataUnreadable";
     public const string Error_UnsupportedFormat = "Error_UnsupportedFormat";
 
     // Strength labels
@@ -135,6 +138,7 @@ public static class LocalizationKeys
     public const string Vault_StatusUrlCopied = "Vault_StatusUrlCopied";
     public const string Vault_StatusTotpCopied = "Vault_StatusTotpCopied";
     public const string Vault_ErrorWrite = "Vault_ErrorWrite";
+    public const string Vault_ErrorClipboard = "Vault_ErrorClipboard";
     public const string Vault_ErrorTitleRequired = "Vault_ErrorTitleRequired";
     public const string Vault_ErrorCardNumber = "Vault_ErrorCardNumber";
 

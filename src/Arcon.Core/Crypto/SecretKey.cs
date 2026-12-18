@@ -80,7 +80,7 @@ public sealed class SecretKey : IDisposable
         var cleaned = new StringBuilder(text.Length);
         foreach (var raw in text)
         {
-            if (raw is '-' or ' ' or '\t') continue;
+            if (raw == '-' || char.IsWhiteSpace(raw)) continue;
             var c = char.ToUpperInvariant(raw);
             c = c switch
             {

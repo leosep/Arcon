@@ -179,7 +179,7 @@ public sealed partial class SetupViewModel : LocalizedObservableObject, IDisposa
         {
             ErrorMessage = ErrorText.Describe(ex);
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             ErrorMessage = Loc.Format(LocalizationKeys.Setup_ErrorVaultWrite, ex.Message);
         }
@@ -198,13 +198,22 @@ public sealed partial class SetupViewModel : LocalizedObservableObject, IDisposa
             DateTimeOffset.UtcNow,
             Loc[LocalizationKeys.Setup_KitPlatformNote]);
 
-        var saved = await _shell.Dialogs
-            .SaveTextFileAsync(
-                Loc[LocalizationKeys.Setup_KitDialogTitle],
-                "arcon-emergency-kit.html",
-                "html",
-                html)
-            .ConfigureAwait(true);
+        bool saved;
+        try
+        {
+            saved = await _shell.Dialogs
+                .SaveTextFileAsync(
+                    Loc[LocalizationKeys.Setup_KitDialogTitle],
+                    "arcon-emergency-kit.html",
+                    "html",
+                    html)
+                .ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _shell.SetStatus(Loc.Format(LocalizationKeys.Common_ErrorFileWrite, ex.Message));
+            return;
+        }
 
         _shell.SetStatus(Loc[saved
             ? LocalizationKeys.Setup_StatusKitSaved

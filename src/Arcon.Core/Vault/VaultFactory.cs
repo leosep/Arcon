@@ -39,6 +39,19 @@ public sealed class VaultCreationResult : IDisposable
     }
 }
 
+/// <summary>What happens to the Secret Key when the master password changes.</summary>
+public enum SecretKeyChange
+{
+    /// <summary>Same Secret Key as before (or still none): the user's Emergency Kit stays valid.</summary>
+    Keep = 0,
+
+    /// <summary>The vault stops using a Secret Key.</summary>
+    Remove = 1,
+
+    /// <summary>A new Secret Key is generated. The caller MUST show it to the user: the old one stops working.</summary>
+    Rotate = 2,
+}
+
 /// <summary>Creates vaults and performs the key-hierarchy operations of docs/03 §2.</summary>
 public static class VaultFactory
 {
@@ -166,6 +179,7 @@ public static class VaultFactory
     /// <summary>
     /// Re-wraps the same Vault Key under a new master password (and optionally new Argon2id parameters).
     /// No item is re-encrypted. The old password must unlock first, which also proves the caller is authorized.
+    /// <paramref name="newSecretKey"/> is only set for <see cref="SecretKeyChange.Rotate"/>.
     /// </summary>
     public static VaultKeySet ChangeMasterPassword(
         ICryptoProvider crypto,
@@ -174,7 +188,7 @@ public static class VaultFactory
         ReadOnlySpan<byte> currentSecretKey,
         ReadOnlySpan<char> newPassword,
         Argon2Parameters newParameters,
-        bool useSecretKey,
+        SecretKeyChange secretKeyChange,
         out VaultHeader newHeader,
         out SecretKey? newSecretKey)
     {
@@ -195,20 +209,28 @@ public static class VaultFactory
             {
                 var salt = new byte[VaultHeader.KdfSaltLength];
                 crypto.FillRandom(salt);
-                if (useSecretKey) newSecretKey = SecretKey.Generate(crypto);
+                if (secretKeyChange == SecretKeyChange.Rotate) newSecretKey = SecretKey.Generate(crypto);
+
+                var secretKeyEnabled = newSecretKey is not null ||
+                                       (secretKeyChange == SecretKeyChange.Keep && currentHeader.SecretKeyEnabled);
 
                 passwordKey = VaultCrypto.DerivePasswordKey(crypto, newPassword, salt, newParameters);
-                if (newSecretKey is not null) secretKeyKey = VaultCrypto.DeriveSecretKeyKey(crypto, newSecretKey.Bytes, salt);
+                if (secretKeyEnabled)
+                {
+                    secretKeyKey = VaultCrypto.DeriveSecretKeyKey(
+                        crypto, newSecretKey is not null ? newSecretKey.Bytes : currentSecretKey, salt);
+                }
+
                 kek = VaultCrypto.DeriveKek(
                     crypto,
                     passwordKey.ReadOnlySpan,
                     secretKeyKey is not null ? secretKeyKey.ReadOnlySpan : ReadOnlySpan<byte>.Empty,
                     salt,
-                    newSecretKey is not null);
+                    secretKeyEnabled);
 
-                var kekInfo = newSecretKey is not null ? KekInfoId.SecretKey : KekInfoId.NoSecretKey;
+                var kekInfo = secretKeyEnabled ? KekInfoId.SecretKey : KekInfoId.NoSecretKey;
                 var (prefix, prefixHash) = VaultHeader.BuildPrefix(
-                    currentHeader.VaultId, newParameters, salt, kekInfo, newSecretKey is not null, currentHeader.Epoch);
+                    currentHeader.VaultId, newParameters, salt, kekInfo, secretKeyEnabled, currentHeader.Epoch);
                 var wrapped = VaultCrypto.WrapVaultKey(crypto, kek.ReadOnlySpan, currentKeys.VaultKey, prefixHash);
                 var headerHash = VaultHeader.ComputeHeaderHash(prefix, wrapped);
 
@@ -218,7 +240,7 @@ public static class VaultFactory
                     Kdf = newParameters,
                     KdfSalt = salt,
                     KekInfo = kekInfo,
-                    SecretKeyEnabled = newSecretKey is not null,
+                    SecretKeyEnabled = secretKeyEnabled,
                     Epoch = currentHeader.Epoch,
                     WrappedVaultKey = wrapped,
                     HeaderHash = headerHash,

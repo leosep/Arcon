@@ -65,7 +65,6 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
         }
 
         VaultId = shell.Vault.VaultIdHex ?? string.Empty;
-        RequiresSecretKey = shell.Vault.RequiresSecretKey;
 
         QuickUnlockLoad = LoadQuickUnlockAsync();
 
@@ -79,7 +78,8 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
 
     public string VaultId { get; }
 
-    public bool RequiresSecretKey { get; }
+    /// <summary>Read live: changing the master password can remove the Secret Key while this screen is open.</summary>
+    public bool RequiresSecretKey => _shell.Vault.RequiresSecretKey;
 
     public string SecuritySummary => _vault.SecuritySummary;
 
@@ -359,6 +359,7 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
                 NewPassword,
                 KeepSecretKey,
                 parameters).ConfigureAwait(true);
+            OnPropertyChanged(nameof(RequiresSecretKey));
 
             CurrentPassword = string.Empty;
             CurrentSecretKey = string.Empty;
@@ -386,11 +387,15 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
             CurrentPassword = string.Empty;
             ErrorMessage = Loc[LocalizationKeys.Settings_ErrorWrongCurrent];
         }
+        catch (FormatException)
+        {
+            ErrorMessage = Loc[LocalizationKeys.Unlock_ErrorSecretKeyFormat];
+        }
         catch (ArconException ex)
         {
             ErrorMessage = ErrorText.Describe(ex);
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             ErrorMessage = Loc.Format(LocalizationKeys.Settings_ErrorWrite, ex.Message);
         }
@@ -424,13 +429,22 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
             DateTimeOffset.UtcNow,
             Loc[LocalizationKeys.Settings_KitPlatformNote]);
 
-        var saved = await _shell.Dialogs
-            .SaveTextFileAsync(
-                Loc[LocalizationKeys.Settings_KitDialogTitle],
-                "arcon-emergency-kit.html",
-                "html",
-                html)
-            .ConfigureAwait(true);
+        bool saved;
+        try
+        {
+            saved = await _shell.Dialogs
+                .SaveTextFileAsync(
+                    Loc[LocalizationKeys.Settings_KitDialogTitle],
+                    "arcon-emergency-kit.html",
+                    "html",
+                    html)
+                .ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ErrorMessage = Loc.Format(LocalizationKeys.Common_ErrorFileWrite, ex.Message);
+            return;
+        }
 
         if (saved)
         {
@@ -446,14 +460,15 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
         SuccessMessage = string.Empty;
         WarningMessage = string.Empty;
 
-        var picked = await _shell.Dialogs
-            .OpenTextFileAsync(Loc[LocalizationKeys.Settings_ImportDialogTitle], ImportExtensions)
-            .ConfigureAwait(true);
-        if (picked is null) return;
-
-        var (fileName, extension, content) = picked.Value;
         try
         {
+            // Inside the try: the file may be locked (a CSV still open in Excel) or too large.
+            var picked = await _shell.Dialogs
+                .OpenTextFileAsync(Loc[LocalizationKeys.Settings_ImportDialogTitle], ImportExtensions)
+                .ConfigureAwait(true);
+            if (picked is null) return;
+
+            var (fileName, extension, content) = picked.Value;
             ImportResult result;
             if (extension == "json")
             {
@@ -468,12 +483,10 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
                 result = LooksLikeJson(content) ? BitwardenJsonImporter.Parse(content) : CsvImporter.Parse(content);
             }
 
-            foreach (var item in result.Items)
+            await _shell.ApplyAsync(vault =>
             {
-                _shell.Vault.AddItem(item);
-            }
-
-            await _shell.SaveAsync().ConfigureAwait(true);
+                foreach (var item in result.Items) vault.AddItem(item);
+            }).ConfigureAwait(true);
             _vault.Refresh();
 
             var summary = Loc.Format(LocalizationKeys.Settings_ImportSummary, result.Items.Count, fileName);
@@ -501,7 +514,7 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
             // thrown out of the command: nothing was silently half-imported, the vault file is the previous one.
             ErrorMessage = ErrorText.Describe(ex);
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             ErrorMessage = Loc.Format(LocalizationKeys.Settings_ErrorImportRead, ex.Message);
         }
@@ -527,7 +540,7 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
                 ? LocalizationKeys.Settings_StatusExportSaved
                 : LocalizationKeys.Settings_StatusExportCancelled]);
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             ErrorMessage = Loc.Format(LocalizationKeys.Settings_ErrorRead, ex.Message);
         }
@@ -591,7 +604,7 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
         }
         catch (FormatException)
         {
-            ErrorMessage = Loc[LocalizationKeys.Settings_ErrorNeedCurrentSecretKey];
+            ErrorMessage = Loc[LocalizationKeys.Unlock_ErrorSecretKeyFormat];
         }
         catch (QuickUnlockException ex)
         {
@@ -600,6 +613,14 @@ public sealed partial class SettingsViewModel : LocalizedObservableObject, IDisp
         catch (KeystoreException)
         {
             ErrorMessage = ErrorText.QuickUnlock(QuickUnlockBlockReason.KeystoreUnavailable);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ErrorMessage = Loc.Format(LocalizationKeys.Settings_ErrorWrite, ex.Message);
+        }
+        catch (InvalidOperationException) when (!_shell.Vault.IsUnlocked)
+        {
+            // Auto-lock won the race; the unlock screen is already showing.
         }
         finally
         {

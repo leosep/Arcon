@@ -5,6 +5,14 @@ using Arcon.Core.Vault;
 
 namespace Arcon.Core.Session;
 
+/// <summary>Item state captured by <see cref="UnlockedVault.TakeSnapshot"/>.</summary>
+public sealed class VaultSnapshot
+{
+    internal VaultSnapshot(IReadOnlyList<(VaultItem Item, ItemPayload Payload)> items) => Items = items;
+
+    internal IReadOnlyList<(VaultItem Item, ItemPayload Payload)> Items { get; }
+}
+
 /// <summary>
 /// A decrypted vault held in memory while unlocked. Disposing it zeroes every key (docs/01 §5).
 /// The document itself is plaintext in managed memory by design; the UI must drop it on lock.
@@ -78,7 +86,11 @@ public sealed class UnlockedVault : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         var item = Document.Find(itemId) ?? throw new InvalidOperationException("The item no longer exists.");
         if (item.IsDeleted) return;
-        item.Payload.Deleted = Clock.Next();
+
+        // Payloads are replaced, never edited in place, so a snapshot stays valid (see TakeSnapshot).
+        var deleted = item.Payload.Clone();
+        deleted.Deleted = Clock.Next();
+        item.Payload = deleted;
     }
 
     public void RestoreItem(string itemId)
@@ -86,8 +98,32 @@ public sealed class UnlockedVault : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         var item = Document.Find(itemId) ?? throw new InvalidOperationException("The item no longer exists.");
         if (!item.IsDeleted) return;
-        item.Payload.Deleted = null;
-        item.Payload.Modified = Clock.Next();
+        var restored = item.Payload.Clone();
+        restored.Deleted = null;
+        restored.Modified = Clock.Next();
+        item.Payload = restored;
+    }
+
+    /// <summary>Remembers the current items so a change whose save failed can be undone with <see cref="Restore"/>.</summary>
+    public VaultSnapshot TakeSnapshot()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return new VaultSnapshot(Document.Items.Select(i => (i, i.Payload)).ToArray());
+    }
+
+    /// <summary>
+    /// Puts the items back. Item and manifest revisions are deliberately left where they are: they only ever grow.
+    /// </summary>
+    public void Restore(VaultSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        if (_disposed) return;
+        Document.Items.Clear();
+        foreach (var (item, payload) in snapshot.Items)
+        {
+            item.Payload = payload;
+            Document.Items.Add(item);
+        }
     }
 
     public void AcceptHeader(VaultHeader header)

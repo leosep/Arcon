@@ -359,7 +359,7 @@ public sealed class QuickUnlockService
         var bootId = _boot.CurrentBootId;
         if (!string.IsNullOrEmpty(bootId) &&
             !string.IsNullOrEmpty(state.BootId) &&
-            !string.Equals(bootId, state.BootId, StringComparison.Ordinal))
+            !SystemBootSession.IsSameBoot(bootId, state.BootId))
         {
             return QuickUnlockBlockReason.DeviceChanged;
         }

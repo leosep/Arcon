@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Runtime.InteropServices;
 using Arcon.App.Localization;
 using Arcon.App.Services;
 using Arcon.Core;
@@ -33,6 +34,7 @@ public sealed partial class VaultViewModel : LocalizedObservableObject, IDisposa
     private readonly IShell _shell;
     private readonly DispatcherTimer _totpTimer;
     private bool _disposed;
+    private bool _rebuildingWhileEditing;
 
     public VaultViewModel(IShell shell)
     {
@@ -147,11 +149,13 @@ public sealed partial class VaultViewModel : LocalizedObservableObject, IDisposa
     {
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(HasDraft));
+
+        // Rebuilding the list clears the selection for a moment; that must not throw away what the user is typing.
+        if (_rebuildingWhileEditing) return;
+
         IsEditing = false;
         IsPasswordVisible = false;
         IsNew = false;
-
-        Draft?.Dispose();
 
         if (value is null)
         {
@@ -163,8 +167,10 @@ public sealed partial class VaultViewModel : LocalizedObservableObject, IDisposa
         Draft = item is null ? null : ItemDraftViewModel.FromPayload(item.Payload);
     }
 
-    partial void OnDraftChanged(ItemDraftViewModel? value)
+    partial void OnDraftChanged(ItemDraftViewModel? oldValue, ItemDraftViewModel? newValue)
     {
+        // Every replaced draft holds decrypted fields and is referenced by the localizer until it is disposed.
+        oldValue?.Dispose();
         OnPropertyChanged(nameof(HasDraft));
         OnPropertyChanged(nameof(ShowEditor));
         OnPropertyChanged(nameof(ShowReader));
@@ -231,9 +237,10 @@ public sealed partial class VaultViewModel : LocalizedObservableObject, IDisposa
 
         IsEditing = false;
         IsPasswordVisible = false;
-        var row = SelectedRow;
-        SelectedRow = null;
-        SelectedRow = row;
+
+        // By id, not through the selection: a search may have hidden the row while it was being edited.
+        var item = Draft is null ? null : _shell.Vault.Current?.Document.Find(Draft.Id);
+        Draft = item is null ? null : ItemDraftViewModel.FromPayload(item.Payload);
     }
 
     [RelayCommand]
@@ -251,19 +258,18 @@ public sealed partial class VaultViewModel : LocalizedObservableObject, IDisposa
         ErrorMessage = string.Empty;
         try
         {
-            string savedId;
+            var draft = Draft;
+            var savedId = draft.Id;
             if (IsNew)
             {
-                var payload = Draft.BuildNew();
-                savedId = _shell.Vault.AddItem(payload).Id;
+                var payload = draft.BuildNew();
+                await _shell.ApplyAsync(vault => savedId = vault.AddItem(payload).Id).ConfigureAwait(true);
             }
             else
             {
-                savedId = Draft.Id;
-                _shell.Vault.UpdateItem(savedId, payload => Draft.Apply(payload));
+                await _shell.ApplyAsync(vault => vault.UpdateItem(savedId, draft.Apply)).ConfigureAwait(true);
             }
 
-            await _shell.SaveAsync().ConfigureAwait(true);
             IsEditing = false;
             IsNew = false;
             IsPasswordVisible = false;
@@ -274,7 +280,7 @@ public sealed partial class VaultViewModel : LocalizedObservableObject, IDisposa
         {
             ErrorMessage = ErrorText.Describe(ex);
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             ErrorMessage = Loc.Format(LocalizationKeys.Vault_ErrorWrite, ex.Message);
         }
@@ -287,8 +293,8 @@ public sealed partial class VaultViewModel : LocalizedObservableObject, IDisposa
 
         try
         {
-            _shell.Vault.DeleteItem(Draft.Id);
-            await _shell.SaveAsync().ConfigureAwait(true);
+            var id = Draft.Id;
+            await _shell.ApplyAsync(vault => vault.DeleteItem(id)).ConfigureAwait(true);
             Draft = null;
             IsEditing = false;
             Refresh();
@@ -297,6 +303,10 @@ public sealed partial class VaultViewModel : LocalizedObservableObject, IDisposa
         catch (ArconException ex)
         {
             ErrorMessage = ErrorText.Describe(ex);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ErrorMessage = Loc.Format(LocalizationKeys.Vault_ErrorWrite, ex.Message);
         }
     }
 
@@ -307,27 +317,47 @@ public sealed partial class VaultViewModel : LocalizedObservableObject, IDisposa
 
         try
         {
-            _shell.Vault.RestoreItem(Draft.Id);
-            await _shell.SaveAsync().ConfigureAwait(true);
-            Refresh(Draft.Id);
+            var id = Draft.Id;
+            await _shell.ApplyAsync(vault => vault.RestoreItem(id)).ConfigureAwait(true);
+            Refresh(id);
             ShowToast(Loc[LocalizationKeys.Vault_StatusRestored]);
         }
         catch (ArconException ex)
         {
             ErrorMessage = ErrorText.Describe(ex);
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ErrorMessage = Loc.Format(LocalizationKeys.Vault_ErrorWrite, ex.Message);
+        }
     }
 
     [RelayCommand]
-    private void ToggleFavorite()
+    private async Task ToggleFavoriteAsync()
     {
-        if (Draft is null) return;
-        Draft.Favorite = !Draft.Favorite;
-        if (!IsNew)
+        if (Draft is not { } draft) return;
+        var favorite = !draft.Favorite;
+        if (IsNew)
         {
-            _shell.Vault.UpdateItem(Draft.Id, payload => payload.Favorite = Draft.Favorite);
-            _ = _shell.SaveAsync();
-            Refresh(Draft.Id);
+            draft.Favorite = favorite;
+            return;
+        }
+
+        ErrorMessage = string.Empty;
+        try
+        {
+            await _shell.ApplyAsync(vault => vault.UpdateItem(draft.Id, payload => payload.Favorite = favorite))
+                .ConfigureAwait(true);
+            draft.Favorite = favorite;
+            Refresh(draft.Id);
+        }
+        catch (ArconException ex)
+        {
+            ErrorMessage = ErrorText.Describe(ex);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ErrorMessage = Loc.Format(LocalizationKeys.Vault_ErrorWrite, ex.Message);
         }
     }
 
@@ -353,20 +383,14 @@ public sealed partial class VaultViewModel : LocalizedObservableObject, IDisposa
             return;
         }
 
-        await _shell.Clipboard
-            .CopySensitiveAsync(secret, TimeSpan.FromSeconds(_shell.Settings.Current.ClipboardClearSeconds))
-            .ConfigureAwait(true);
-        ShowToast(Loc.Format(LocalizationKeys.Vault_StatusCopied, _shell.Settings.Current.ClipboardClearSeconds));
+        await CopyAsync(secret, sensitive: true, Loc.Format(LocalizationKeys.Vault_StatusCopied, _shell.Settings.Current.ClipboardClearSeconds)).ConfigureAwait(true);
     }
 
     [RelayCommand]
     private async Task CopyUsernameAsync()
     {
         if (Draft is null || string.IsNullOrEmpty(Draft.Username)) return;
-        await _shell.Clipboard
-            .CopySensitiveAsync(Draft.Username, TimeSpan.FromSeconds(_shell.Settings.Current.ClipboardClearSeconds))
-            .ConfigureAwait(true);
-        ShowToast(Loc[LocalizationKeys.Vault_StatusUsernameCopied]);
+        await CopyAsync(Draft.Username, sensitive: true, Loc[LocalizationKeys.Vault_StatusUsernameCopied]).ConfigureAwait(true);
     }
 
     [RelayCommand]
@@ -374,18 +398,14 @@ public sealed partial class VaultViewModel : LocalizedObservableObject, IDisposa
     {
         var url = Draft?.Url.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
         if (string.IsNullOrEmpty(url)) return;
-        await _shell.Clipboard.CopyAsync(url).ConfigureAwait(true);
-        ShowToast(Loc[LocalizationKeys.Vault_StatusUrlCopied]);
+        await CopyAsync(url, sensitive: false, Loc[LocalizationKeys.Vault_StatusUrlCopied]).ConfigureAwait(true);
     }
 
     [RelayCommand]
     private async Task CopyTotpAsync()
     {
         if (Draft?.HasValidTotp != true) return;
-        await _shell.Clipboard
-            .CopySensitiveAsync(Draft.TotpCode, TimeSpan.FromSeconds(_shell.Settings.Current.ClipboardClearSeconds))
-            .ConfigureAwait(true);
-        ShowToast(Loc[LocalizationKeys.Vault_StatusTotpCopied]);
+        await CopyAsync(Draft.TotpCode, sensitive: true, Loc[LocalizationKeys.Vault_StatusTotpCopied]).ConfigureAwait(true);
     }
 
     [RelayCommand]
@@ -426,8 +446,20 @@ public sealed partial class VaultViewModel : LocalizedObservableObject, IDisposa
         var document = _shell.Vault.Current?.Document;
         if (document is null) return;
 
-        selectId ??= SelectedRow?.Id;
+        selectId ??= SelectedRow?.Id ?? (IsEditing && !IsNew ? Draft?.Id : null);
+        _rebuildingWhileEditing = IsEditing;
+        try
+        {
+            RebuildList(document, selectId);
+        }
+        finally
+        {
+            _rebuildingWhileEditing = false;
+        }
+    }
 
+    private void RebuildList(VaultDocument document, string? selectId)
+    {
         var query = document.Items.AsEnumerable();
         query = Filter switch
         {
@@ -477,8 +509,28 @@ public sealed partial class VaultViewModel : LocalizedObservableObject, IDisposa
         }
         else if (SelectedRow is not null && !Items.Any(r => r.Id == SelectedRow.Id))
         {
-            SelectedRow = Items.FirstOrDefault();
+            SelectedRow = _rebuildingWhileEditing ? null : Items.FirstOrDefault();
         }
+    }
+
+    /// <summary>The clipboard belongs to every app: another one can hold it, and that is an error message, not a crash.</summary>
+    private async Task CopyAsync(string text, bool sensitive, string toast)
+    {
+        try
+        {
+            var copy = sensitive
+                ? _shell.Clipboard.CopySensitiveAsync(
+                    text, TimeSpan.FromSeconds(_shell.Settings.Current.ClipboardClearSeconds))
+                : _shell.Clipboard.CopyAsync(text);
+            await copy.ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is ExternalException or TimeoutException)
+        {
+            ShowToast(Loc[LocalizationKeys.Vault_ErrorClipboard]);
+            return;
+        }
+
+        ShowToast(toast);
     }
 
     private static ItemRowViewModel ToRow(VaultItem item)

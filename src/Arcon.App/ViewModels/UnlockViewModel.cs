@@ -161,11 +161,16 @@ public sealed partial class UnlockViewModel : LocalizedObservableObject, IDispos
             MasterPassword = string.Empty;
             await RegisterFailureAsync(Loc[LocalizationKeys.Unlock_ErrorWrongCredentials]).ConfigureAwait(true);
         }
+        catch (FormatException)
+        {
+            // A typo in the Secret Key; the password was not even tried, so nothing counts as a failed attempt.
+            ErrorMessage = Loc[LocalizationKeys.Unlock_ErrorSecretKeyFormat];
+        }
         catch (ArconException ex)
         {
             ErrorMessage = ErrorText.Describe(ex);
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             ErrorMessage = Loc.Format(LocalizationKeys.Unlock_ErrorVaultRead, ex.Message);
         }
@@ -218,7 +223,7 @@ public sealed partial class UnlockViewModel : LocalizedObservableObject, IDispos
         {
             ErrorMessage = ErrorText.Describe(ex);
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             ErrorMessage = Loc.Format(LocalizationKeys.Unlock_ErrorVaultRead, ex.Message);
         }

@@ -58,7 +58,7 @@ public sealed class ImporterTests
         login.CustomFields.Should().HaveCount(2);
         login.CustomFields[0].Value.Should().Be("abc");
         login.CustomFields[1].Hidden.Should().BeTrue();
-        login.CustomFields[1].Value.Should().NotContain("1234", "hidden fields are masked until imported values are re-entered");
+        login.CustomFields[1].Value.Should().Be("1234", "masking it would destroy data; the vault already encrypts it");
 
         result.Items[1].Type.Should().Be(ItemType.SecureNote);
         result.Items[1].SecureNote!.Body.Should().BeEmpty();

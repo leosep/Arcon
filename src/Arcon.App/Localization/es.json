@@ -1,6 +1,7 @@
 {
   "Common_Lock": "Bloquear",
   "Common_LockNow": "Bloquear ahora",
+  "Common_ErrorFileWrite": "No se pudo guardar el archivo: {0}",
   "Common_Copy": "Copiar",
   "Common_Show": "Mostrar",
   "Common_Save": "Guardar",
@@ -59,6 +60,7 @@
   "Unlock_VaultHint": "Bóveda {0}… · época {1} · {2} MiB de Argon2id",
   "Unlock_ErrorEmptyPassword": "Introduce tu contraseña maestra.",
   "Unlock_ErrorNeedSecretKey": "Esta bóveda necesita su clave secreta, además de la contraseña maestra.",
+  "Unlock_ErrorSecretKeyFormat": "La clave secreta no es válida. Revisa si hay algún error: empieza por A3 y tiene 27 caracteres más.",
   "Unlock_ErrorWrongCredentials": "La contraseña maestra o la clave secreta no son correctas.",
   "Unlock_ErrorWrongWithDelay": "{0} Esperando {1} segundos antes del próximo intento.",
   "Unlock_ErrorVaultRead": "No se pudo leer el archivo de la bóveda: {0}",
@@ -77,6 +79,7 @@
   "Error_AuthenticationFailed": "No se pudo desbloquear la bóveda: la contraseña maestra o la clave secreta no son correctas.",
   "Error_VaultCorrupt": "El archivo de la bóveda está dañado o ha sido manipulado y no se puede abrir.",
   "Error_RollbackDetected": "Se detectó una versión anterior de la bóveda. Por seguridad, Arcon no la abrirá.",
+  "Error_LocalMetadataUnreadable": "El registro local de Arcon (vault.meta) pertenece a otro usuario de Windows u otro PC, o fue modificado. Si moviste la bóveda tú y confías en la copia, borra vault.meta de la carpeta de la bóveda y vuelve a desbloquear.",
   "Error_UnsupportedFormat": "Este archivo de bóveda usa un formato que esta versión de Arcon no admite.",
 
   "Strength_VeryWeak": "Muy débil",
@@ -166,6 +169,7 @@
   "Vault_StatusUrlCopied": "URL copiada.",
   "Vault_StatusTotpCopied": "Código de un solo uso copiado.",
   "Vault_ErrorWrite": "No se pudo escribir la bóveda: {0}",
+  "Vault_ErrorClipboard": "Otra aplicación está usando el portapapeles. No se copió nada; inténtalo de nuevo.",
   "Vault_ErrorTitleRequired": "El título es obligatorio.",
   "Vault_ErrorCardNumber": "Los números de tarjeta suelen tener entre 12 y 19 dígitos.",
 

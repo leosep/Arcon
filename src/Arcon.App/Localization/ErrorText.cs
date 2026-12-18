@@ -19,6 +19,7 @@ public static class ErrorText
             AuthenticationFailedException => Localizer.Instance[LocalizationKeys.Error_AuthenticationFailed],
             RollbackDetectedException => Localizer.Instance[LocalizationKeys.Error_RollbackDetected],
             VaultCorruptException => Localizer.Instance[LocalizationKeys.Error_VaultCorrupt],
+            LocalMetadataUnreadableException => Localizer.Instance[LocalizationKeys.Error_LocalMetadataUnreadable],
             UnsupportedFormatVersionException => Localizer.Instance[LocalizationKeys.Error_UnsupportedFormat],
             _ => exception.Message,
         };

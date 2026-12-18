@@ -111,7 +111,7 @@ public sealed class SyncEngine : IDisposable
                 {
                     // Roll the local file back to the verified bytes we started with: a failed sync must not leave a
                     // half-pushed revision behind (docs/04 §7). Bytes a concurrent user edit produced are never undone.
-                    await TryRestoreAsync(original, _attemptWrittenBytes, cancellationToken).ConfigureAwait(false);
+                    await TryRestoreAsync(original, _attemptWrittenBytes).ConfigureAwait(false);
                     if (attempt >= _retry.MaxAttempts || !IsRetryable(ex)) throw;
                     await _delay.DelayAsync(_retry.DelayFor(attempt), cancellationToken).ConfigureAwait(false);
                 }
@@ -300,7 +300,17 @@ public sealed class SyncEngine : IDisposable
         var chunk = new byte[DownloadChunkBytes];
         while (true)
         {
-            var read = await remote.ReadAsync(chunk.AsMemory(), cancellationToken).ConfigureAwait(false);
+            int read;
+            try
+            {
+                read = await remote.ReadAsync(chunk.AsMemory(), cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is IOException or HttpRequestException)
+            {
+                // The connection dropped halfway: transient, so it goes through the retry policy.
+                throw new SyncNetworkException("The download of the remote vault was interrupted.", ex);
+            }
+
             if (read == 0) break;
             if (buffer.Length + read > VaultContainer.MaxContainerBytes)
             {
@@ -378,8 +388,10 @@ public sealed class SyncEngine : IDisposable
         }
     }
 
-    private async Task TryRestoreAsync(byte[] original, byte[]? writtenDuringAttempt, CancellationToken cancellationToken)
+    private async Task TryRestoreAsync(byte[] original, byte[]? writtenDuringAttempt)
     {
+        // Deliberately not cancellable: cancelling the sync is one of the failures that has to be undone.
+        var cancellationToken = CancellationToken.None;
         try
         {
             var current = await _fileStore.ReadAsync(_options.LocalVaultPath, cancellationToken).ConfigureAwait(false);
@@ -392,7 +404,7 @@ public sealed class SyncEngine : IDisposable
 
             await _fileStore.WriteAtomicAsync(_options.LocalVaultPath, original, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception)
         {
             // Best effort, and it must never replace the original sync error: the bytes we may have written are a verified
             // vault too, so the user still sees valid data.

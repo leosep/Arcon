@@ -49,7 +49,7 @@ public sealed class HlcClock
             var now = _clock.UtcNow.ToUnixTimeMilliseconds();
             _last = now > _last.WallMs
                 ? new HlcStamp(now, 0, DeviceId)
-                : new HlcStamp(_last.WallMs, _last.Counter + 1, DeviceId);
+                : After(_last.WallMs, _last.Counter);
             return _last;
         }
     }
@@ -61,14 +61,16 @@ public sealed class HlcClock
         {
             var now = _clock.UtcNow.ToUnixTimeMilliseconds();
             var wall = Math.Max(Math.Max(now, remote.WallMs), _last.WallMs);
-            uint counter;
-            if (wall == _last.WallMs && wall == remote.WallMs) counter = Math.Max(_last.Counter, remote.Counter) + 1;
-            else if (wall == _last.WallMs) counter = _last.Counter + 1;
-            else if (wall == remote.WallMs) counter = remote.Counter + 1;
-            else counter = 0;
+            if (wall == _last.WallMs && wall == remote.WallMs) _last = After(wall, Math.Max(_last.Counter, remote.Counter));
+            else if (wall == _last.WallMs) _last = After(wall, _last.Counter);
+            else if (wall == remote.WallMs) _last = After(wall, remote.Counter);
+            else _last = new HlcStamp(wall, 0, DeviceId);
 
-            _last = new HlcStamp(wall, counter, DeviceId);
             return _last;
         }
     }
+
+    /// <summary>The next stamp on the same wall tick; an exhausted counter moves the wall forward instead of wrapping to 0.</summary>
+    private HlcStamp After(long wallMs, uint counter) =>
+        counter == uint.MaxValue ? new HlcStamp(wallMs + 1, 0, DeviceId) : new HlcStamp(wallMs, counter + 1, DeviceId);
 }

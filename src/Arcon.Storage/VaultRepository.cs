@@ -108,15 +108,20 @@ public sealed class VaultRepository : IDisposable
             };
 
             var secretKey = created.TakeSecretKey();
+            var vaultWritten = false;
             try
             {
                 var bytes = WriteAndVerify(created.Header, created.Keys, document, stamp);
                 await _store.WriteAtomicAsync(VaultPath, bytes, cancellationToken).ConfigureAwait(false);
+                vaultWritten = true;
                 await WriteMetadataAsync(created.Header, document, deviceId, cancellationToken).ConfigureAwait(false);
                 return secretKey;
             }
             catch
             {
+                // The Secret Key was never shown, so a vault left behind could not be opened by anyone and would block
+                // creating a new one. It is empty and this call made it.
+                if (vaultWritten) await _store.DeleteAsync(VaultPath, CancellationToken.None).ConfigureAwait(false);
                 secretKey?.Dispose();
                 throw;
             }
@@ -132,6 +137,23 @@ public sealed class VaultRepository : IDisposable
         ReadOnlyMemory<char> masterPassword,
         ReadOnlyMemory<byte> secretKey,
         CancellationToken cancellationToken = default)
+    {
+        // Same gate as Save: reading between its two writes would see a new marker next to an old file.
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await UnlockCoreAsync(masterPassword, secretKey, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task<UnlockedVault> UnlockCoreAsync(
+        ReadOnlyMemory<char> masterPassword,
+        ReadOnlyMemory<byte> secretKey,
+        CancellationToken cancellationToken)
     {
         var data = await _store.ReadAsync(VaultPath, cancellationToken).ConfigureAwait(false)
                    ?? throw new VaultCorruptException("There is no vault file in this folder.");
@@ -166,6 +188,21 @@ public sealed class VaultRepository : IDisposable
             throw new ArgumentException("Vault Key must be 32 bytes.", nameof(vaultKey));
         }
 
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await UnlockWithVaultKeyCoreAsync(vaultKey, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task<UnlockedVault> UnlockWithVaultKeyCoreAsync(
+        ReadOnlyMemory<byte> vaultKey,
+        CancellationToken cancellationToken)
+    {
         var data = await _store.ReadAsync(VaultPath, cancellationToken).ConfigureAwait(false)
                    ?? throw new VaultCorruptException("There is no vault file in this folder.");
         var header = VaultContainer.ReadHeader(data);
@@ -212,6 +249,7 @@ public sealed class VaultRepository : IDisposable
 
         var deviceId = VaultIds.IsValidDeviceId(metadata?.DeviceId) ? metadata!.DeviceId : VaultIds.NewDeviceId(_crypto);
         var clock = new HlcClock(_clock, deviceId);
+        clock.Observe(document.LatestStamp());
         await WriteMetadataAsync(header, document, deviceId, cancellationToken).ConfigureAwait(false);
 
         return new UnlockedVault(header, keys, document, clock);
@@ -238,7 +276,9 @@ public sealed class VaultRepository : IDisposable
             var bytes = WriteAndVerify(vault.Header, vault.Keys, vault.Document, stamp);
             await RotateBackupsAsync(cancellationToken).ConfigureAwait(false);
             await _store.WriteAtomicAsync(VaultPath, bytes, cancellationToken).ConfigureAwait(false);
-            await WriteMetadataAsync(vault.Header, vault.Document, vault.DeviceId, cancellationToken).ConfigureAwait(false);
+
+            // The vault file is already replaced: a cancellation must not leave the marker behind it.
+            await WriteMetadataAsync(vault.Header, vault.Document, vault.DeviceId, CancellationToken.None).ConfigureAwait(false);
         }
         finally
         {
@@ -246,14 +286,18 @@ public sealed class VaultRepository : IDisposable
         }
     }
 
-    /// <summary>Re-wraps the Vault Key under a new master password (optionally rotating the Secret Key).</summary>
-    public async Task ChangeMasterPasswordAsync(
+    /// <summary>
+    /// Re-wraps the Vault Key under a new master password. Returns the new Secret Key only for
+    /// <see cref="SecretKeyChange.Rotate"/>; the caller must show it, because the old one no longer opens the vault.
+    /// On failure the file and the open session both keep the old credentials.
+    /// </summary>
+    public async Task<SecretKey?> ChangeMasterPasswordAsync(
         UnlockedVault vault,
         ReadOnlyMemory<char> currentPassword,
         ReadOnlyMemory<byte> currentSecretKey,
         ReadOnlyMemory<char> newPassword,
         Argon2Parameters newParameters,
-        bool useSecretKey,
+        SecretKeyChange secretKeyChange,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(vault);
@@ -267,23 +311,38 @@ public sealed class VaultRepository : IDisposable
                 currentSecretKey.Span,
                 newPassword.Span,
                 newParameters,
-                useSecretKey,
+                secretKeyChange,
                 out var newHeader,
                 out var newSecretKey);
 
             try
             {
-                vault.AcceptHeader(newHeader);
                 var stamp = vault.Clock.Next();
                 var bytes = WriteAndVerify(newHeader, vault.Keys, vault.Document, stamp);
                 await RotateBackupsAsync(cancellationToken).ConfigureAwait(false);
                 await _store.WriteAtomicAsync(VaultPath, bytes, cancellationToken).ConfigureAwait(false);
-                await WriteMetadataAsync(newHeader, vault.Document, vault.DeviceId, cancellationToken).ConfigureAwait(false);
+
+                // From here on only the new credentials open the file, so nothing below may report a failure.
+                vault.AcceptHeader(newHeader);
+                try
+                {
+                    await WriteMetadataAsync(newHeader, vault.Document, vault.DeviceId, CancellationToken.None).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // The rollback marker lags one revision until the next save or unlock rewrites it.
+                }
+
+                return newSecretKey;
+            }
+            catch
+            {
+                newSecretKey?.Dispose();
+                throw;
             }
             finally
             {
                 newKeys.Dispose();
-                newSecretKey?.Dispose();
             }
         }
         finally
@@ -332,6 +391,24 @@ public sealed class VaultRepository : IDisposable
         if (_backupCount == 0) return;
         if (!await _store.ExistsAsync(VaultPath, cancellationToken).ConfigureAwait(false)) return;
 
+        // A retry after a failed write finds its own backup already in place. Rotating again would push out one good older
+        // backup per attempt until only copies of the same file were left.
+        var current = await _store.ReadAsync(VaultPath, cancellationToken).ConfigureAwait(false);
+        var newest = await _store.ReadAsync(BackupPath(1), cancellationToken).ConfigureAwait(false);
+        if (current is null || (newest is not null && newest.AsSpan().SequenceEqual(current))) return;
+
+        // Copy first: if the disk is full this fails before any existing backup moved.
+        var pending = BackupPath(1) + ".tmp";
+        try
+        {
+            await _store.CopyAsync(VaultPath, pending, overwrite: true, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await _store.DeleteAsync(pending, CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+
         for (var index = _backupCount; index >= 2; index--)
         {
             var older = BackupPath(index - 1);
@@ -341,7 +418,7 @@ public sealed class VaultRepository : IDisposable
             }
         }
 
-        await _store.CopyAsync(VaultPath, BackupPath(1), overwrite: true, cancellationToken).ConfigureAwait(false);
+        await _store.MoveAsync(pending, BackupPath(1), overwrite: true, cancellationToken).ConfigureAwait(false);
     }
 
     private static void EnforceRevision(VaultMetadata? metadata, VaultDocument document)

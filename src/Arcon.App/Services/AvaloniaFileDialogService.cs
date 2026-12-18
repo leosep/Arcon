@@ -1,4 +1,5 @@
 using Arcon.App.Localization;
+using Arcon.Core.Import;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 
@@ -31,6 +32,7 @@ public sealed class AvaloniaFileDialogService : IFileDialogService
         if (file is null) return false;
 
         await using var stream = await file.OpenWriteAsync().ConfigureAwait(true);
+        Truncate(stream);
         await using var writer = new StreamWriter(stream);
         await writer.WriteAsync(content.AsMemory(), cancellationToken).ConfigureAwait(true);
         return true;
@@ -47,6 +49,7 @@ public sealed class AvaloniaFileDialogService : IFileDialogService
         if (file is null) return false;
 
         await using var stream = await file.OpenWriteAsync().ConfigureAwait(true);
+        Truncate(stream);
         await stream.WriteAsync(content, cancellationToken).ConfigureAwait(true);
         return true;
     }
@@ -76,10 +79,17 @@ public sealed class AvaloniaFileDialogService : IFileDialogService
 
         var file = files[0];
         await using var stream = await file.OpenReadAsync().ConfigureAwait(true);
+        if (stream.CanSeek) ImportLimits.EnsureSize((int)Math.Min(stream.Length, int.MaxValue));
         using var reader = new StreamReader(stream);
         var content = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(true);
         var extension = Path.GetExtension(file.Name).TrimStart('.').ToLowerInvariant();
         return (file.Name, extension, content);
+    }
+
+    /// <summary>Overwriting a longer file must not leave its old tail behind: an encrypted copy would no longer open.</summary>
+    private static void Truncate(Stream stream)
+    {
+        if (stream.CanSeek && stream.Length > 0) stream.SetLength(0);
     }
 
     private async Task<IStorageFile?> PickSaveFileAsync(string title, string suggestedFileName, string extension)

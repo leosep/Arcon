@@ -18,12 +18,15 @@ public static class CsvImporter
         ["login_username"] = Column.Username,
         ["user"] = Column.Username,
         ["login"] = Column.Username,
+        ["login name"] = Column.Username,
+        ["user name"] = Column.Username,
         ["password"] = Column.Password,
         ["login_password"] = Column.Password,
         ["pass"] = Column.Password,
         ["url"] = Column.Url,
         ["login_uri"] = Column.Url,
         ["website"] = Column.Url,
+        ["web site"] = Column.Url,
         ["login_url"] = Column.Url,
         ["notes"] = Column.Notes,
         ["note"] = Column.Notes,
@@ -32,8 +35,10 @@ public static class CsvImporter
         ["folder"] = Column.Folder,
         ["grouping"] = Column.Folder,
         ["favorite"] = Column.Favorite,
+        ["fav"] = Column.Favorite,
         ["type"] = Column.Type,
         ["totp"] = Column.Totp,
+        ["otpauth"] = Column.Totp,
         ["login_totp"] = Column.Totp,
     };
 
@@ -59,7 +64,7 @@ public static class CsvImporter
         var rows = ParseRows(csv);
         if (rows.Count == 0) throw new FormatException("The CSV file is empty.");
 
-        var header = rows[0].Select(h => h.Trim()).ToArray();
+        var header = rows[0].Select(h => h.Trim().Trim('\uFEFF')).ToArray();
         var columns = header.Select(h => Aliases.TryGetValue(h, out var column) ? column : Column.Ignored).ToArray();
 
         if (!columns.Contains(Column.Title) && !columns.Contains(Column.Password) && !columns.Contains(Column.Username))

@@ -1,6 +1,7 @@
 {
   "Common_Lock": "Lock",
   "Common_LockNow": "Lock now",
+  "Common_ErrorFileWrite": "The file could not be saved: {0}",
   "Common_Copy": "Copy",
   "Common_Show": "Show",
   "Common_Save": "Save",
@@ -59,6 +60,7 @@
   "Unlock_VaultHint": "Vault {0}… · epoch {1} · {2} MiB Argon2id",
   "Unlock_ErrorEmptyPassword": "Enter your master password.",
   "Unlock_ErrorNeedSecretKey": "This vault needs its Secret Key as well as the master password.",
+  "Unlock_ErrorSecretKeyFormat": "The Secret Key is not valid. Check it for typos: it starts with A3 and has 27 more characters.",
   "Unlock_ErrorWrongCredentials": "The master password or Secret Key is incorrect.",
   "Unlock_ErrorWrongWithDelay": "{0} Waiting {1} seconds before the next attempt.",
   "Unlock_ErrorVaultRead": "The vault file could not be read: {0}",
@@ -77,6 +79,7 @@
   "Error_AuthenticationFailed": "Could not unlock the vault: the master password or Secret Key is incorrect.",
   "Error_VaultCorrupt": "The vault file is damaged or has been tampered with and cannot be opened.",
   "Error_RollbackDetected": "An older version of the vault was detected. Arcon refuses to open it for your safety.",
+  "Error_LocalMetadataUnreadable": "Arcon's local record (vault.meta) belongs to another Windows user or PC, or was modified. If you moved the vault here yourself and trust the copy, delete vault.meta from the vault folder and unlock again.",
   "Error_UnsupportedFormat": "This vault file uses a format that this version of Arcon does not support.",
 
   "Strength_VeryWeak": "Very weak",
@@ -166,6 +169,7 @@
   "Vault_StatusUrlCopied": "URL copied.",
   "Vault_StatusTotpCopied": "One-time code copied.",
   "Vault_ErrorWrite": "The vault could not be written: {0}",
+  "Vault_ErrorClipboard": "The clipboard is in use by another app. Nothing was copied; try again.",
   "Vault_ErrorTitleRequired": "A title is required.",
   "Vault_ErrorCardNumber": "Card numbers are usually 12 to 19 digits long.",
 

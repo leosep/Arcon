@@ -61,7 +61,21 @@ public readonly record struct HlcStamp(long WallMs, uint Counter, string DeviceI
 public sealed class HlcStampJsonConverter : JsonConverter<HlcStamp>
 {
     public override HlcStamp Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-        HlcStamp.Parse(reader.GetString() ?? throw new JsonException("HLC stamp must be a string."));
+        Parse(reader.TokenType == JsonTokenType.String ? reader.GetString() : null);
+
+    private static HlcStamp Parse(string? text)
+    {
+        if (text is null) throw new JsonException("HLC stamp must be a string.");
+        try
+        {
+            return HlcStamp.Parse(text);
+        }
+        catch (Exception ex) when (ex is FormatException or OverflowException)
+        {
+            // Readers only translate JsonException into "corrupt vault"; anything else would escape as a crash.
+            throw new JsonException("Invalid HLC stamp.", ex);
+        }
+    }
 
     public override void Write(Utf8JsonWriter writer, HlcStamp value, JsonSerializerOptions options) =>
         writer.WriteStringValue(value.ToString());
@@ -265,6 +279,22 @@ public sealed class VaultDocument
 
     public VaultItem? Find(string id) =>
         Items.FirstOrDefault(i => string.Equals(i.Payload.Id, id, StringComparison.Ordinal));
+
+    /// <summary>
+    /// The newest stamp anywhere in the document. A clock must observe it before stamping an edit, otherwise an edit made
+    /// after the wall clock went backwards would look older than the value it replaces and lose the next merge.
+    /// </summary>
+    public HlcStamp LatestStamp()
+    {
+        var latest = Manifest.WrittenAt;
+        foreach (var item in Items)
+        {
+            if (item.Payload.Modified > latest) latest = item.Payload.Modified;
+            if (item.Payload.Deleted is { } deleted && deleted > latest) latest = deleted;
+        }
+
+        return latest;
+    }
 
     public IEnumerable<VaultItem> Active => Items.Where(i => !i.IsDeleted);
 

@@ -98,8 +98,8 @@ public static class MergeEngine
 
         if (clock is not null)
         {
-            clock.Observe(remote.Manifest.WrittenAt);
-            clock.Observe(local.Manifest.WrittenAt);
+            clock.Observe(remote.LatestStamp());
+            clock.Observe(local.LatestStamp());
         }
 
         return new MergeResult

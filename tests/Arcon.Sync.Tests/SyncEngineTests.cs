@@ -339,7 +339,7 @@ public sealed class SyncEngineTests
             vault.SecretKeyBytes,
             "a different master password 42",
             Argon2Parameters.Floor,
-            useSecretKey: true,
+            SecretKeyChange.Rotate,
             out var reKeyedHeader,
             out var reKeyedSecretKey);
         try

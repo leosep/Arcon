@@ -86,6 +86,14 @@ public static class PasswordStrength
         if (hasDigit) { pool += 10; classes++; }
         if (hasSymbol) { pool += 32; classes++; }
 
+        // Cyrillic, Greek, CJK...: without this the pool is empty and a long passphrase scores 0 bits. Counted like one
+        // lowercase alphabet, and only when there are no ASCII letters, so an accent never inflates the estimate.
+        if (!hasLower && !hasUpper && password.Any(c => !char.IsAscii(c) && char.IsLetterOrDigit(c)))
+        {
+            pool += 26;
+            classes++;
+        }
+
         var bits = password.Length * Math.Log2(pool == 0 ? 1 : pool);
 
         // Repeats: "aaaa", "abab".

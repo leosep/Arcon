@@ -134,7 +134,7 @@ public sealed class KeyHierarchyTests
             secretKey.Bytes,
             newPassword,
             TestVault.Kdf,
-            useSecretKey: true,
+            SecretKeyChange.Rotate,
             out var newHeader,
             out var newSecretKey);
 

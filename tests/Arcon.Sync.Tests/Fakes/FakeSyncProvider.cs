@@ -50,6 +50,12 @@ internal sealed class FakeSyncProvider : ISyncProvider
     /// <summary>Invoked after a download is served, so a test can simulate a local save racing the sync.</summary>
     public Action<FakeSyncProvider>? OnDownload { get; set; }
 
+    /// <summary>Invoked when an upload arrives, before its body is read.</summary>
+    public Action<FakeSyncProvider>? OnUpload { get; set; }
+
+    /// <summary>Number of upcoming downloads whose body fails after the first bytes, like a dropped connection.</summary>
+    public int BrokenDownloads { get; set; }
+
     public int GetInfoCalls { get; private set; }
 
     public int DownloadCalls { get; private set; }
@@ -163,6 +169,12 @@ internal sealed class FakeSyncProvider : ISyncProvider
             RevokeAfterNextDownload = false;
         }
 
+        if (BrokenDownloads > 0)
+        {
+            BrokenDownloads--;
+            return Task.FromResult<Stream>(new BrokenStream(bytes));
+        }
+
         OnDownload?.Invoke(this);
         return Task.FromResult<Stream>(new MemoryStream(bytes, writable: false));
     }
@@ -177,6 +189,8 @@ internal sealed class FakeSyncProvider : ISyncProvider
         ThrowIfRevoked();
         ThrowIfNetworkFailure();
 
+        OnUpload?.Invoke(this);
+        cancellationToken.ThrowIfCancellationRequested();
         using var buffer = new MemoryStream();
         await data.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
         var bytes = buffer.ToArray();
@@ -249,6 +263,14 @@ internal sealed class FakeSyncProvider : ISyncProvider
                 .ToList();
             return Task.FromResult(files);
         }
+    }
+
+    private sealed class BrokenStream(byte[] bytes) : MemoryStream(bytes, writable: false)
+    {
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            Position > 0
+                ? throw new IOException("Simulated dropped connection.")
+                : base.ReadAsync(buffer[..Math.Min(buffer.Length, 64)], cancellationToken);
     }
 
     private void ThrowIfRevoked()
