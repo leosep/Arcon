@@ -3,7 +3,7 @@
 A zero-knowledge, offline-first password manager in C# / .NET 10 with Avalonia UI (Windows, macOS, Linux, Android, iOS from
 one codebase). Cloud sync is optional and always end-to-end encrypted: providers only ever store opaque ciphertext.
 
-> Status: **pre-release (0.9.1)**. Core crypto, the vault format, local storage, the Windows desktop app, en/es
+> Status: **pre-release (0.9.2)**. Core crypto, the vault format, local storage, the Windows desktop app, en/es
 > localization, the security dashboard, import/export and the quick-unlock path are implemented and tested. The sync
 > engine (OAuth PKCE, merge by HLC, breach drills) and the **OneDrive provider** are built and covered by contract tests
 > against a fake Microsoft Graph, but no Entra app is registered yet and the sync screen is not wired into the UI, so
@@ -12,9 +12,9 @@ one codebase). Cloud sync is optional and always end-to-end encrypted: providers
 > [docs/RELEASE-READINESS.md](docs/RELEASE-READINESS.md). See [docs/06-ROADMAP.md](docs/06-ROADMAP.md) and
 > [docs/KNOWN-UNVERIFIED.md](docs/KNOWN-UNVERIFIED.md).
 
-> **Known defect in 0.9.0 and 0.9.1, fixed in the source but not released yet:** do not change the master password in
-> those builds. It replaces the Secret Key without showing the new one, and the vault cannot be opened again. Recovery
-> from a backup: [ADR 0014](docs/adr/0014-failed-writes-and-secret-key-on-password-change.md).
+> **Update to 0.9.2.** In 0.9.0 and 0.9.1, changing the master password replaces the Secret Key without showing the new
+> one, and the vault cannot be opened again. Recovery from a backup:
+> [ADR 0014](docs/adr/0014-failed-writes-and-secret-key-on-password-change.md).
 
 ## Download
 
@@ -24,8 +24,8 @@ Every build is produced locally on a Windows machine (there is no CI) and attach
 
 | Platform | File | What it is |
 |---|---|---|
-| Windows 10/11 x64 | `Arcon-Setup-0.9.1-win-x64.exe` | Per-user installer: no admin rights, Start-menu shortcut, uninstaller |
-| Windows 10/11 x64 | `Arcon-0.9.1-win-x64.zip` | Portable: unzip anywhere and run `Arcon.exe` |
+| Windows 10/11 x64 | `Arcon-Setup-0.9.2-win-x64.exe` | Per-user installer: no admin rights, Start-menu shortcut, uninstaller |
+| Windows 10/11 x64 | `Arcon-0.9.2-win-x64.zip` | Portable: unzip anywhere and run `Arcon.exe` |
 | macOS, Linux, Android, iOS | — | **Not available yet.** Android is roadmap 3.x, macOS/iOS 5.x; they cannot be built on this machine |
 
 Both Windows files are self-contained (no .NET runtime needed) and unsigned, so SmartScreen warns on first run: choose
@@ -230,7 +230,7 @@ $env:ARCON_HOME = "$env:TEMP\arcon-qa"   # Arcon uses this instead of %APPDATA%\
 * Not audited. Do not store critical real passwords in it yet.
 * macOS/iOS have never been built or run here (Windows + Android only). Roads for that are in the roadmap and
   `docs/KNOWN-UNVERIFIED.md`.
-* Cloud sync has no UI and no registered OAuth app yet: everything is tested against fakes, so treat 0.9.1 as local-only.
+* Cloud sync has no UI and no registered OAuth app yet: everything is tested against fakes, so treat 0.9.2 as local-only.
   The browser extension (Chrome/Edge/Brave/Firefox, see `docs/adr/0006-browser-integration.md`), mobile heads and
   passkeys are future phases.
 * The binaries are unsigned (accepted by [ADR 0012](docs/adr/0012-release-signing.md)); an SPDX SBOM is generated from the

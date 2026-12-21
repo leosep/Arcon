@@ -313,9 +313,9 @@
       "Arcon": {
         "type": "Project",
         "dependencies": {
-          "Arcon.App": "[0.9.1, )",
-          "Arcon.Core": "[0.9.1, )",
-          "Arcon.Storage": "[0.9.1, )",
+          "Arcon.App": "[0.9.2, )",
+          "Arcon.Core": "[0.9.2, )",
+          "Arcon.Storage": "[0.9.2, )",
           "Avalonia.Desktop": "[11.3.23, )",
           "System.Security.Cryptography.ProtectedData": "[10.0.16, )"
         }
@@ -323,8 +323,8 @@
       "arcon.app": {
         "type": "Project",
         "dependencies": {
-          "Arcon.Core": "[0.9.1, )",
-          "Arcon.Storage": "[0.9.1, )",
+          "Arcon.Core": "[0.9.2, )",
+          "Arcon.Storage": "[0.9.2, )",
           "Avalonia": "[11.3.23, )",
           "Avalonia.Fonts.Inter": "[11.3.23, )",
           "Avalonia.Themes.Fluent": "[11.3.23, )",
@@ -342,7 +342,7 @@
       "arcon.storage": {
         "type": "Project",
         "dependencies": {
-          "Arcon.Core": "[0.9.1, )"
+          "Arcon.Core": "[0.9.2, )"
         }
       },
       "Avalonia": {

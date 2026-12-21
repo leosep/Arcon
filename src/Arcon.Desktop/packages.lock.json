@@ -178,8 +178,8 @@
       "arcon.app": {
         "type": "Project",
         "dependencies": {
-          "Arcon.Core": "[0.9.1, )",
-          "Arcon.Storage": "[0.9.1, )",
+          "Arcon.Core": "[0.9.2, )",
+          "Arcon.Storage": "[0.9.2, )",
           "Avalonia": "[11.3.23, )",
           "Avalonia.Fonts.Inter": "[11.3.23, )",
           "Avalonia.Themes.Fluent": "[11.3.23, )",
@@ -197,7 +197,7 @@
       "arcon.storage": {
         "type": "Project",
         "dependencies": {
-          "Arcon.Core": "[0.9.1, )"
+          "Arcon.Core": "[0.9.2, )"
         }
       },
       "Avalonia": {
@@ -451,8 +451,8 @@
       "arcon.app": {
         "type": "Project",
         "dependencies": {
-          "Arcon.Core": "[0.9.1, )",
-          "Arcon.Storage": "[0.9.1, )",
+          "Arcon.Core": "[0.9.2, )",
+          "Arcon.Storage": "[0.9.2, )",
           "Avalonia": "[11.3.23, )",
           "Avalonia.Fonts.Inter": "[11.3.23, )",
           "Avalonia.Themes.Fluent": "[11.3.23, )",
@@ -470,7 +470,7 @@
       "arcon.storage": {
         "type": "Project",
         "dependencies": {
-          "Arcon.Core": "[0.9.1, )"
+          "Arcon.Core": "[0.9.2, )"
         }
       },
       "Avalonia": {

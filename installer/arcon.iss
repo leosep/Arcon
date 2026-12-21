@@ -5,7 +5,7 @@
 ; uninstall on purpose (a reinstall or a repair must not destroy the user's data).
 
 #ifndef AppVersion
-  #define AppVersion "0.9.1"
+  #define AppVersion "0.9.2"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\artifacts\publish\win-x64"

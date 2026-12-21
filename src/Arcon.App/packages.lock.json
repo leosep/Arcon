@@ -113,7 +113,7 @@
       "arcon.storage": {
         "type": "Project",
         "dependencies": {
-          "Arcon.Core": "[0.9.1, )"
+          "Arcon.Core": "[0.9.2, )"
         }
       },
       "Konscious.Security.Cryptography.Argon2": {

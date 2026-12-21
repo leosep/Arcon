@@ -20,7 +20,7 @@ powershell -ExecutionPolicy Bypass -File scripts\qa-smoke.ps1 -Installer
 | Gate | Last result | Evidence |
 |---|---|---|
 | Build, 0 warnings (warnings are errors) | PASS | `dotnet build Arcon.sln`, 2026-12-11 |
-| Tests (Core / Storage / Sync / App) | PASS | see [docs/qa/2026-12-11-0.9.1.md](qa/2026-12-11-0.9.1.md) |
+| Tests (Core / Storage / Sync / App) | PASS | see [docs/qa/2026-12-21-0.9.2.md](qa/2026-12-21-0.9.2.md) |
 | Vulnerable packages (incl. transitive) | PASS | `dotnet list package --vulnerable --include-transitive`: no advisories |
 | Isolated-profile launch, no outbound network, only expected files on disk | PASS | `scripts/qa-smoke.ps1` S4–S7 |
 | Silent install → start → uninstall, `ARCON_HOME` survives | PASS | `scripts/qa-smoke.ps1 -Installer` S9 |
@@ -45,8 +45,8 @@ powershell -ExecutionPolicy Bypass -File scripts\qa-smoke.ps1 -Installer
 ## 3. Blockers for 1.0 (desktop, local-only)
 
 0. **The published 0.9.0 and 0.9.1 builds can lock users out.** Changing the master password replaces the Secret Key
-   without showing it ([ADR 0014](adr/0014-failed-writes-and-secret-key-on-password-change.md)). Fixed in the source on
-   2026-12-18; a new build must replace those downloads, and their release notes need a warning.
+   without showing it ([ADR 0014](adr/0014-failed-writes-and-secret-key-on-password-change.md)). Fixed in 0.9.2
+   (2026-12-21); the older release notes need a warning that points to it.
 1. **The manual pass has never been run.** `docs/08-MANUAL-QA.md` requires every P0 and P1 to PASS on the artefacts in
    `artifacts/`; `docs/qa/` has no completed pass. This is the single largest gap and it needs a human, not a script.
    The tooling for it exists: `scripts\qa-checklist.ps1` walks the 83 P0/P1 cases of §3–§12 in order, opens a throwaway
